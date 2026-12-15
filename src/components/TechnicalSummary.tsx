@@ -1,10 +1,11 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { ChecklistItem, RiskAnalysis } from '../types';
+import type { ChecklistItem, MaintenancePlan, RiskAnalysis } from '../types';
 
 interface TechnicalSummaryProps {
   analysis: RiskAnalysis;
   items: ChecklistItem[];
+  maintenancePlans: MaintenancePlan[];
   onSave: () => void;
   onReset: () => void;
 }
@@ -12,6 +13,7 @@ interface TechnicalSummaryProps {
 export default function TechnicalSummary({
   analysis,
   items,
+  maintenancePlans,
   onSave,
   onReset,
 }: TechnicalSummaryProps) {
@@ -26,7 +28,7 @@ export default function TechnicalSummary({
           <Ionicons name="document-text-outline" size={19} color="#087F68" />
         </View>
         <View>
-          <Text style={styles.eyebrow}>03 · RESULTADO</Text>
+          <Text style={styles.eyebrow}>04 · RESULTADO</Text>
           <Text style={styles.title}>Resumen técnico</Text>
         </View>
       </View>
@@ -57,6 +59,29 @@ export default function TechnicalSummary({
           ))}
           {observationItems.map((item) => (
             <ActionItem key={item.id} item={item} priority={2} />
+          ))}
+        </View>
+      )}
+
+      {maintenancePlans.length > 0 && (
+        <View style={styles.maintenanceSection}>
+          <Text style={styles.actionsTitle}>Planes anexados del asesor</Text>
+          {maintenancePlans.map((plan, index) => (
+            <View key={`${plan.title}-${index}`} style={styles.maintenancePlan}>
+              <View style={styles.maintenanceTitleRow}>
+                <Text style={styles.maintenanceTitle}>{plan.title}</Text>
+                <Text style={styles.maintenanceUrgency}>{plan.urgency}</Text>
+              </View>
+              <Text style={styles.maintenanceDiagnosis}>{plan.diagnosis}</Text>
+              {plan.steps.map((step, stepIndex) => (
+                <Text key={`${stepIndex}-${step}`} style={styles.maintenanceStep}>
+                  {stepIndex + 1}. {step}
+                </Text>
+              ))}
+              <Text style={styles.maintenancePreventive}>
+                Prevención: {plan.preventiveMeasure}
+              </Text>
+            </View>
           ))}
         </View>
       )}
@@ -187,6 +212,53 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 16,
     marginLeft: 7,
+  },
+  maintenanceSection: {
+    borderTopColor: '#EDF1EF',
+    borderTopWidth: 1,
+    marginTop: 13,
+  },
+  maintenancePlan: {
+    backgroundColor: '#F6FAF8',
+    borderRadius: 11,
+    padding: 11,
+    marginBottom: 8,
+  },
+  maintenanceTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  maintenanceTitle: {
+    flex: 1,
+    color: '#203F3C',
+    fontSize: 11,
+    fontWeight: '800',
+    marginRight: 7,
+  },
+  maintenanceUrgency: {
+    color: '#A96A0A',
+    fontSize: 8,
+    fontWeight: '900',
+  },
+  maintenanceDiagnosis: {
+    color: '#687A87',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 6,
+  },
+  maintenanceStep: {
+    color: '#687A87',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+  maintenancePreventive: {
+    color: '#087F68',
+    fontSize: 10,
+    lineHeight: 15,
+    fontWeight: '700',
+    marginTop: 7,
   },
   action: {
     flexDirection: 'row',

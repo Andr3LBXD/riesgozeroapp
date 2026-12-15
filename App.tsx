@@ -2,12 +2,19 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaintenanceAdvisorCard from './src/components/MaintenanceAdvisorCard';
 import PhotoPickerCard, { type PhotoSelection } from './src/components/PhotoPickerCard';
 import RiskMeter from './src/components/RiskMeter';
 import SafetyChecklist from './src/components/SafetyChecklist';
 import TechnicalSummary from './src/components/TechnicalSummary';
 import { checklists, categoryLabels } from './src/data/checklists';
-import type { Category, ChecklistItem, RiskAnalysis, SavedInspection } from './src/types';
+import type {
+  Category,
+  ChecklistItem,
+  MaintenancePlan,
+  RiskAnalysis,
+  SavedInspection,
+} from './src/types';
 
 const categories: Category[] = ['hogar', 'educacion', 'taller', 'comunidad'];
 
@@ -18,6 +25,8 @@ export default function App() {
   );
   const [photo, setPhoto] = useState<PhotoSelection | null>(null);
   const [history, setHistory] = useState<SavedInspection[]>([]);
+  const [maintenancePlans, setMaintenancePlans] = useState<MaintenancePlan[]>([]);
+  const [advisorRevision, setAdvisorRevision] = useState(0);
 
   const analysis = useMemo<RiskAnalysis>(() => {
     const evaluated = items.filter((item) => item.status !== 'sin_evaluar');
@@ -42,6 +51,8 @@ export default function App() {
     setCategory(nextCategory);
     setItems(checklists[nextCategory].map((item) => ({ ...item, status: 'sin_evaluar' })));
     setPhoto(null);
+    setMaintenancePlans([]);
+    setAdvisorRevision((revision) => revision + 1);
   };
 
   const changeItemStatus = (itemId: string, status: ChecklistItem['status']) => {
@@ -63,6 +74,7 @@ export default function App() {
       analysis,
       items: items.map((item) => ({ ...item })),
       photoUri: photo?.uri ?? undefined,
+      maintenancePlans: maintenancePlans.map((plan) => ({ ...plan, steps: [...plan.steps] })),
     };
     setHistory((current) => [inspection, ...current]);
     Alert.alert('Inspección guardada', 'La evaluación quedó disponible en el historial de esta sesión.');
@@ -71,6 +83,8 @@ export default function App() {
   const resetInspection = () => {
     setItems(checklists[category].map((item) => ({ ...item, status: 'sin_evaluar' })));
     setPhoto(null);
+    setMaintenancePlans([]);
+    setAdvisorRevision((revision) => revision + 1);
   };
 
   return (
@@ -127,9 +141,16 @@ export default function App() {
         <RiskMeter analysis={analysis} />
         <PhotoPickerCard photo={photo} onPhotoChange={setPhoto} />
         <SafetyChecklist items={items} onStatusChange={changeItemStatus} />
+        <MaintenanceAdvisorCard
+          category={category}
+          hasPhoto={photo !== null}
+          key={`${category}-${advisorRevision}`}
+          onAppendActions={(plan) => setMaintenancePlans((current) => [...current, plan])}
+        />
         <TechnicalSummary
           analysis={analysis}
           items={items}
+          maintenancePlans={maintenancePlans}
           onReset={resetInspection}
           onSave={saveInspection}
         />
@@ -164,6 +185,9 @@ export default function App() {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
+                    {inspection.maintenancePlans?.length
+                      ? ` · ${inspection.maintenancePlans.length} plan(es)`
+                      : ''}
                   </Text>
                 </View>
                 <View style={[styles.historyScore, { backgroundColor: scoreColor(inspection.analysis.level) }]}>

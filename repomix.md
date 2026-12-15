@@ -1,0 +1,1836 @@
+This file is a merged representation of a subset of the codebase, containing files not matching ignore patterns, combined into a single document by Repomix.
+
+# File Summary
+
+## Purpose
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+
+## File Format
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  a. A header with the file path (## File: path/to/file)
+  b. The full contents of the file in a code block
+
+## Usage Guidelines
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+
+## Notes
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching these patterns are excluded: node_modules/**, .expo/**, dist/**, build/**
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+
+# Directory Structure
+````
+assets/
+  android-icon-background.png
+  android-icon-foreground.png
+  android-icon-monochrome.png
+  favicon.png
+  icon.png
+  splash-icon.png
+src/
+  components/
+    PhotoPickerCard.tsx
+    RiskMeter.tsx
+    SafetyChecklist.tsx
+    TechnicalSummary.tsx
+  data/
+    checklists.ts
+  types/
+    index.ts
+.gitignore
+AGENTS.md
+app.json
+App.tsx
+eslint.config.js
+index.ts
+LICENSE
+package.json
+README.md
+tsconfig.json
+````
+
+# Files
+
+## File: src/components/PhotoPickerCard.tsx
+````typescript
+import {
+  Alert,
+  Image,
+  type ImageSourcePropType,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+
+export interface PhotoSelection {
+  source: ImageSourcePropType;
+  uri: string | null;
+  isDemo: boolean;
+}
+
+interface PhotoPickerCardProps {
+  photo: PhotoSelection | null;
+  onPhotoChange: (selection: PhotoSelection | null) => void;
+}
+
+const demoImage = require('../../assets/icon.png') as ImageSourcePropType;
+
+export default function PhotoPickerCard({ photo, onPhotoChange }: PhotoPickerCardProps) {
+  const selectImage = async (source: 'camera' | 'gallery') => {
+    try {
+      const permission =
+        source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          'Permiso necesario',
+          source === 'camera'
+            ? 'Permite el acceso a la cámara para tomar una foto.'
+            : 'Permite el acceso a tus fotos para elegir una imagen.',
+        );
+        return;
+      }
+
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+
+      if (!result.canceled && result.assets[0]) {
+        const selection: PhotoSelection = {
+          source: { uri: result.assets[0].uri },
+          uri: result.assets[0].uri,
+          isDemo: false,
+        };
+        onPhotoChange(selection);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Intenta nuevamente.';
+      Alert.alert('No se pudo cargar la imagen', message);
+    }
+  };
+
+  const useDemoImage = () => {
+    const selection: PhotoSelection = { source: demoImage, uri: null, isDemo: true };
+    onPhotoChange(selection);
+  };
+
+  const discardPhoto = () => {
+    onPhotoChange(null);
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.heading}>
+        <View style={styles.headingIcon}>
+          <Ionicons name="camera-outline" size={19} color="#087F68" />
+        </View>
+        <View style={styles.headingCopy}>
+          <Text style={styles.title}>Evidencia visual</Text>
+          <Text style={styles.subtitle}>Añade una foto del espacio evaluado (opcional).</Text>
+        </View>
+      </View>
+
+      {photo ? (
+        <View style={styles.previewWrap}>
+          <Image source={photo.source} style={styles.preview} resizeMode="cover" />
+          {photo.isDemo && <Text style={styles.demoBadge}>DEMO</Text>}
+          <TouchableOpacity
+            accessibilityLabel="Descartar imagen"
+            accessibilityRole="button"
+            onPress={discardPhoto}
+            style={styles.discardButton}
+          >
+            <Ionicons name="close" size={17} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void selectImage('camera')}
+            style={styles.actionButton}
+          >
+            <Ionicons name="camera" size={17} color="#087F68" />
+            <Text style={styles.actionText}>Cámara</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void selectImage('gallery')}
+            style={styles.actionButton}
+          >
+            <Ionicons name="images-outline" size={17} color="#087F68" />
+            <Text style={styles.actionText}>Galería</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={useDemoImage}
+            style={styles.demoButton}
+          >
+            <Ionicons name="sparkles-outline" size={16} color="#687A87" />
+            <Text style={styles.demoText}>Demo</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    padding: 15,
+    marginBottom: 16,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAF7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  headingCopy: {
+    flex: 1,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  subtitle: {
+    color: '#8290A2',
+    fontSize: 11,
+    marginTop: 3,
+  },
+  actions: {
+    flexDirection: 'row',
+    marginTop: 14,
+  },
+  actionButton: {
+    flex: 1,
+    minHeight: 42,
+    backgroundColor: '#EFF8F5',
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    marginRight: 7,
+  },
+  actionText: {
+    color: '#087F68',
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 5,
+  },
+  demoButton: {
+    minHeight: 42,
+    paddingHorizontal: 10,
+    borderColor: '#E5ECE9',
+    borderWidth: 1,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+  },
+  demoText: {
+    color: '#687A87',
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 4,
+  },
+  previewWrap: {
+    height: 176,
+    marginTop: 13,
+    borderRadius: 13,
+    overflow: 'hidden',
+    backgroundColor: '#EAF0EE',
+  },
+  preview: {
+    width: '100%',
+    height: '100%',
+  },
+  demoBadge: {
+    position: 'absolute',
+    left: 9,
+    bottom: 9,
+    overflow: 'hidden',
+    backgroundColor: '#173A38',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  discardButton: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(23, 58, 56, 0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+````
+
+## File: src/components/RiskMeter.tsx
+````typescript
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { RiskAnalysis } from '../types';
+
+interface RiskMeterProps {
+  analysis: RiskAnalysis;
+}
+
+export default function RiskMeter({ analysis }: RiskMeterProps) {
+  const colors = riskColors(analysis.level);
+  const levelLabel = analysis.evaluatedCount === 0 ? 'SIN DATOS' : analysis.level;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.topRow}>
+        <View>
+          <Text style={styles.eyebrow}>INDICADOR EN TIEMPO REAL</Text>
+          <Text style={styles.title}>Nivel de riesgo</Text>
+        </View>
+        <View style={[styles.levelBadge, { backgroundColor: colors.background }]}>
+          <View style={[styles.dot, { backgroundColor: colors.foreground }]} />
+          <Text style={[styles.levelText, { color: colors.foreground }]}>{levelLabel}</Text>
+        </View>
+      </View>
+
+      <View style={styles.scoreRow}>
+        <Text style={[styles.score, { color: colors.foreground }]}>{analysis.percentage}</Text>
+        <Text style={styles.percent}>%</Text>
+        <Text style={styles.scoreCaption}>riesgo estimado</Text>
+      </View>
+
+      <View
+        accessibilityLabel={`Riesgo ${analysis.percentage} por ciento`}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: analysis.percentage }}
+        style={styles.track}
+      >
+        <View
+          style={[
+            styles.progress,
+            { width: `${analysis.percentage}%`, backgroundColor: colors.foreground },
+          ]}
+        />
+      </View>
+
+      <View style={styles.statsRow}>
+        <View style={styles.stat}>
+          <Ionicons name="checkmark-circle" size={15} color="#159776" />
+          <Text style={styles.statText}>{analysis.safeCount} seguros</Text>
+        </View>
+        <View style={styles.stat}>
+          <Ionicons name="remove-circle" size={15} color="#D89120" />
+          <Text style={styles.statText}>{analysis.observationCount} medios</Text>
+        </View>
+        <View style={styles.stat}>
+          <Ionicons name="alert-circle" size={15} color="#D94D46" />
+          <Text style={styles.statText}>{analysis.criticalCount} críticos</Text>
+        </View>
+      </View>
+      <Text style={styles.evaluatedText}>
+        {analysis.evaluatedCount} de {analysis.totalCount} puntos evaluados
+      </Text>
+    </View>
+  );
+}
+
+function riskColors(level: RiskAnalysis['level']) {
+  if (level === 'ALTO') return { foreground: '#D94D46', background: '#FDEBE9' };
+  if (level === 'MODERADO') return { foreground: '#C17B12', background: '#FFF3DC' };
+  return { foreground: '#087F68', background: '#E6F6F0' };
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    padding: 16,
+    marginBottom: 16,
+  },
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: '#8290A2',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  levelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
+  },
+  levelText: {
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 14,
+  },
+  score: {
+    fontSize: 40,
+    lineHeight: 44,
+    fontWeight: '900',
+    letterSpacing: -1,
+  },
+  percent: {
+    color: '#173A38',
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 4,
+    marginLeft: 2,
+  },
+  scoreCaption: {
+    color: '#8290A2',
+    fontSize: 11,
+    marginLeft: 8,
+    marginBottom: 7,
+  },
+  track: {
+    height: 8,
+    backgroundColor: '#EDF2EF',
+    borderRadius: 5,
+    overflow: 'hidden',
+    marginTop: 7,
+  },
+  progress: {
+    height: '100%',
+    borderRadius: 5,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 15,
+  },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statText: {
+    color: '#687A87',
+    fontSize: 10,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  evaluatedText: {
+    color: '#9AA6A6',
+    fontSize: 10,
+    textAlign: 'right',
+    marginTop: 11,
+  },
+});
+````
+
+## File: src/components/SafetyChecklist.tsx
+````typescript
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { ChecklistItem, EvaluationStatus } from '../types';
+
+interface SafetyChecklistProps {
+  items: ChecklistItem[];
+  onStatusChange: (itemId: string, status: EvaluationStatus) => void;
+}
+
+const options: { status: EvaluationStatus; label: string }[] = [
+  { status: 'cumple', label: 'Seguro' },
+  { status: 'observacion', label: 'Medio' },
+  { status: 'critico', label: 'Crítico' },
+];
+
+export default function SafetyChecklist({ items, onStatusChange }: SafetyChecklistProps) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.headingRow}>
+        <View>
+          <Text style={styles.eyebrow}>02 · EVALUACIÓN</Text>
+          <Text style={styles.title}>Lista de seguridad</Text>
+        </View>
+        <View style={styles.countBadge}>
+          <Text style={styles.countText}>{items.length} puntos</Text>
+        </View>
+      </View>
+      <Text style={styles.helper}>Selecciona el estado que mejor describe cada punto.</Text>
+
+      {items.map((item, index) => (
+        <View key={item.id} style={[styles.item, index === 0 && styles.firstItem]}>
+          <View style={styles.itemTitleRow}>
+            <View style={styles.itemNumber}>
+              <Text style={styles.itemNumberText}>{String(index + 1).padStart(2, '0')}</Text>
+            </View>
+            <Text style={styles.itemTitle}>{item.title}</Text>
+            {item.status !== 'sin_evaluar' && (
+              <Ionicons
+                name={item.status === 'cumple' ? 'checkmark-circle' : 'alert-circle'}
+                size={18}
+                color={item.status === 'cumple' ? '#1A9A75' : item.status === 'critico' ? '#D94D46' : '#D89120'}
+              />
+            )}
+          </View>
+          <Text style={styles.description}>{item.description}</Text>
+          <View style={styles.statusOptions}>
+            {options.map((option) => {
+              const selected = item.status === option.status;
+              const color = statusColor(option.status);
+              return (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  key={option.status}
+                  onPress={() => onStatusChange(item.id, option.status)}
+                  style={[
+                    styles.statusButton,
+                    selected && { backgroundColor: color.background, borderColor: color.foreground },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.statusText,
+                      selected && { color: color.foreground, fontWeight: '800' },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function statusColor(status: EvaluationStatus) {
+  if (status === 'cumple') return { foreground: '#087F68', background: '#E6F6F0' };
+  if (status === 'observacion') return { foreground: '#A96A0A', background: '#FFF4DF' };
+  return { foreground: '#B63D38', background: '#FDEBE9' };
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    paddingHorizontal: 15,
+    paddingTop: 16,
+    paddingBottom: 2,
+    marginBottom: 16,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  eyebrow: {
+    color: '#07816A',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 5,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  countBadge: {
+    backgroundColor: '#F0F5F3',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  countText: {
+    color: '#687A87',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  helper: {
+    color: '#8290A2',
+    fontSize: 11,
+    marginTop: 7,
+    marginBottom: 3,
+  },
+  item: {
+    borderTopColor: '#EDF1EF',
+    borderTopWidth: 1,
+    paddingTop: 14,
+    paddingBottom: 13,
+  },
+  firstItem: {
+    marginTop: 8,
+  },
+  itemTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  itemNumber: {
+    width: 27,
+    height: 27,
+    borderRadius: 9,
+    backgroundColor: '#EFF8F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+  itemNumberText: {
+    color: '#087F68',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  itemTitle: {
+    color: '#193D3A',
+    fontSize: 13,
+    fontWeight: '800',
+    flex: 1,
+  },
+  description: {
+    color: '#718096',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 7,
+    marginLeft: 36,
+  },
+  statusOptions: {
+    flexDirection: 'row',
+    marginTop: 10,
+    marginLeft: 36,
+  },
+  statusButton: {
+    minHeight: 32,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F7F9F8',
+    borderColor: '#E9EFEC',
+    borderWidth: 1,
+    borderRadius: 9,
+    marginRight: 6,
+  },
+  statusText: {
+    color: '#718096',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+});
+````
+
+## File: src/components/TechnicalSummary.tsx
+````typescript
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { ChecklistItem, RiskAnalysis } from '../types';
+
+interface TechnicalSummaryProps {
+  analysis: RiskAnalysis;
+  items: ChecklistItem[];
+  onSave: () => void;
+  onReset: () => void;
+}
+
+export default function TechnicalSummary({
+  analysis,
+  items,
+  onSave,
+  onReset,
+}: TechnicalSummaryProps) {
+  const criticalItems = items.filter((item) => item.status === 'critico');
+  const observationItems = items.filter((item) => item.status === 'observacion');
+  const isEmpty = analysis.evaluatedCount === 0;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.heading}>
+        <View style={styles.headingIcon}>
+          <Ionicons name="document-text-outline" size={19} color="#087F68" />
+        </View>
+        <View>
+          <Text style={styles.eyebrow}>03 · RESULTADO</Text>
+          <Text style={styles.title}>Resumen técnico</Text>
+        </View>
+      </View>
+
+      <View style={[styles.diagnosis, { backgroundColor: diagnosisColors(analysis.level).background }]}>
+        <Ionicons
+          name={isEmpty ? 'information-circle-outline' : analysis.level === 'ALTO' ? 'warning-outline' : 'shield-checkmark-outline'}
+          size={19}
+          color={isEmpty ? '#718096' : diagnosisColors(analysis.level).foreground}
+        />
+        <Text style={[styles.diagnosisText, { color: isEmpty ? '#687A87' : diagnosisColors(analysis.level).foreground }]}>
+          {diagnosis(analysis)}
+        </Text>
+      </View>
+
+      <Text style={styles.actionsTitle}>Acciones correctivas priorizadas</Text>
+      {isEmpty ? (
+        <Text style={styles.noActions}>Evalúa los puntos para generar un diagnóstico y sus acciones.</Text>
+      ) : criticalItems.length === 0 && observationItems.length === 0 ? (
+        <View style={styles.clearState}>
+          <Ionicons name="checkmark-circle-outline" size={18} color="#159776" />
+          <Text style={styles.clearStateText}>Sin acciones pendientes. Mantén las buenas prácticas.</Text>
+        </View>
+      ) : (
+        <View>
+          {criticalItems.map((item) => (
+            <ActionItem key={item.id} item={item} priority={1} />
+          ))}
+          {observationItems.map((item) => (
+            <ActionItem key={item.id} item={item} priority={2} />
+          ))}
+        </View>
+      )}
+
+      <View style={styles.buttons}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={isEmpty}
+          onPress={onSave}
+          style={[styles.saveButton, isEmpty && styles.disabledButton]}
+        >
+          <Ionicons name="bookmark-outline" size={17} color="#FFFFFF" />
+          <Text style={styles.saveButtonText}>Guardar en Historial</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={onReset} style={styles.resetButton}>
+          <Ionicons name="refresh-outline" size={17} color="#62716F" />
+          <Text style={styles.resetButtonText}>Reiniciar</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function ActionItem({ item, priority }: { item: ChecklistItem; priority: 1 | 2 }) {
+  const critical = priority === 1;
+  return (
+    <View style={styles.action}>
+      <View style={[styles.priorityBadge, critical ? styles.priorityOne : styles.priorityTwo]}>
+        <Text style={[styles.priorityText, critical ? styles.priorityOneText : styles.priorityTwoText]}>
+          P{priority}
+        </Text>
+      </View>
+      <View style={styles.actionCopy}>
+        <Text style={styles.actionName}>{item.title}</Text>
+        <Text style={styles.actionDescription}>{item.correctiveAction}</Text>
+      </View>
+    </View>
+  );
+}
+
+function diagnosis(analysis: RiskAnalysis) {
+  if (analysis.evaluatedCount === 0) {
+    return 'Completa la lista para obtener una valoración automática del entorno.';
+  }
+  if (analysis.level === 'ALTO') {
+    return `Riesgo alto (${analysis.percentage}%). Atiende de inmediato los puntos críticos y limita la exposición.`;
+  }
+  if (analysis.level === 'MODERADO') {
+    return `Riesgo moderado (${analysis.percentage}%). Programa correcciones y verifica los puntos observados.`;
+  }
+  return `Riesgo bajo (${analysis.percentage}%). Mantén las medidas preventivas y corrige las observaciones identificadas.`;
+}
+
+function diagnosisColors(level: RiskAnalysis['level']) {
+  if (level === 'ALTO') return { foreground: '#B63D38', background: '#FDEBE9' };
+  if (level === 'MODERADO') return { foreground: '#A96A0A', background: '#FFF4DF' };
+  return { foreground: '#087F68', background: '#E6F6F0' };
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    padding: 16,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAF7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  eyebrow: {
+    color: '#07816A',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  diagnosis: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 15,
+  },
+  diagnosisText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 17,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  actionsTitle: {
+    color: '#173A38',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 16,
+    marginBottom: 9,
+  },
+  noActions: {
+    color: '#8290A2',
+    fontSize: 11,
+    lineHeight: 17,
+    paddingBottom: 5,
+  },
+  clearState: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 5,
+  },
+  clearStateText: {
+    color: '#5D756D',
+    fontSize: 11,
+    flex: 1,
+    lineHeight: 16,
+    marginLeft: 7,
+  },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderTopColor: '#EDF1EF',
+    borderTopWidth: 1,
+    paddingTop: 11,
+    paddingBottom: 3,
+  },
+  priorityBadge: {
+    minWidth: 28,
+    height: 24,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+  priorityOne: {
+    backgroundColor: '#FDEBE9',
+  },
+  priorityTwo: {
+    backgroundColor: '#FFF4DF',
+  },
+  priorityText: {
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  priorityOneText: {
+    color: '#B63D38',
+  },
+  priorityTwoText: {
+    color: '#A96A0A',
+  },
+  actionCopy: {
+    flex: 1,
+  },
+  actionName: {
+    color: '#203F3C',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  actionDescription: {
+    color: '#718096',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 3,
+  },
+  buttons: {
+    flexDirection: 'row',
+    marginTop: 15,
+  },
+  saveButton: {
+    flex: 1,
+    minHeight: 45,
+    backgroundColor: '#087F68',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    marginRight: 8,
+  },
+  disabledButton: {
+    backgroundColor: '#9FBAB3',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    marginLeft: 6,
+  },
+  resetButton: {
+    minHeight: 45,
+    paddingHorizontal: 13,
+    backgroundColor: '#F2F5F4',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+  },
+  resetButtonText: {
+    color: '#62716F',
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 5,
+  },
+});
+````
+
+## File: src/data/checklists.ts
+````typescript
+import type { Category, ChecklistItem } from '../types';
+
+export type ChecklistDefinition = Omit<ChecklistItem, 'status'>;
+
+export const categoryLabels: Record<Category, string> = {
+  hogar: 'Hogar',
+  educacion: 'Educación',
+  taller: 'Taller',
+  comunidad: 'Comunidad',
+};
+
+export const checklists: Record<Category, ChecklistDefinition[]> = {
+  hogar: [
+    {
+      id: 'hogar-electricidad',
+      title: 'Instalación eléctrica',
+      description: 'Cables, tomas y enchufes se ven íntegros, sin chispas ni sobrecargas.',
+      correctiveAction: 'Desconecta equipos dañados y solicita revisión de un electricista calificado.',
+    },
+    {
+      id: 'hogar-gas',
+      title: 'Cocina y conexiones de gas',
+      description: 'La manguera y las conexiones están firmes, sin olor ni fugas perceptibles.',
+      correctiveAction: 'Cierra la válvula, ventila sin accionar interruptores y contacta a un técnico.',
+    },
+    {
+      id: 'hogar-salidas',
+      title: 'Rutas de salida',
+      description: 'Puertas, pasillos y escaleras permanecen libres y se pueden abrir fácilmente.',
+      correctiveAction: 'Retira obstáculos y mantén una ruta de salida despejada y conocida por todos.',
+    },
+    {
+      id: 'hogar-incendio',
+      title: 'Prevención de incendios',
+      description: 'Hay detector de humo funcional y los materiales combustibles están lejos del calor.',
+      correctiveAction: 'Instala o prueba el detector y aleja telas, papel y líquidos inflamables.',
+    },
+    {
+      id: 'hogar-caidas',
+      title: 'Pisos y escaleras',
+      description: 'Las superficies están secas, iluminadas y cuentan con pasamanos firme.',
+      correctiveAction: 'Seca derrames, mejora la iluminación y repara o asegura el pasamanos.',
+    },
+    {
+      id: 'hogar-botiquin',
+      title: 'Botiquín y emergencias',
+      description: 'El botiquín es accesible y los teléfonos de emergencia están visibles.',
+      correctiveAction: 'Repón insumos vencidos y coloca los números de emergencia en un lugar visible.',
+    },
+  ],
+  educacion: [
+    {
+      id: 'educacion-salidas',
+      title: 'Salidas y evacuación',
+      description: 'Puertas de salida y pasillos están señalizados y libres de obstáculos.',
+      correctiveAction: 'Despeja las rutas, repón señales y comunica el punto de encuentro.',
+    },
+    {
+      id: 'educacion-extintores',
+      title: 'Extintores y alarmas',
+      description: 'Los extintores son visibles, accesibles y las alarmas no están bloqueadas.',
+      correctiveAction: 'Libera el acceso y solicita mantenimiento o recarga al responsable del centro.',
+    },
+    {
+      id: 'educacion-mobiliario',
+      title: 'Mobiliario del aula',
+      description: 'Mesas, sillas y estantes están estables, sin bordes o piezas peligrosas.',
+      correctiveAction: 'Retira muebles inestables del uso y repara o ancla estantes altos.',
+    },
+    {
+      id: 'educacion-electricidad',
+      title: 'Seguridad eléctrica',
+      description: 'Cables y tomacorrientes no están expuestos ni sobrecargados.',
+      correctiveAction: 'Desconecta la zona afectada y pide revisión al personal de mantenimiento.',
+    },
+    {
+      id: 'educacion-patio',
+      title: 'Patio y zonas de juego',
+      description: 'El área está libre de objetos punzantes y los juegos no tienen daños visibles.',
+      correctiveAction: 'Aísla el área y retira objetos; reporta juegos dañados para su reparación.',
+    },
+    {
+      id: 'educacion-higiene',
+      title: 'Higiene y primeros auxilios',
+      description: 'Baños y lavamanos están utilizables y el botiquín está identificado y abastecido.',
+      correctiveAction: 'Reporta fallas de agua o limpieza y repón el material de primeros auxilios.',
+    },
+  ],
+  taller: [
+    {
+      id: 'taller-epp',
+      title: 'Equipo de protección personal',
+      description: 'El equipo disponible corresponde a la tarea y está en buen estado.',
+      correctiveAction: 'Detén la tarea hasta disponer de protección adecuada, íntegra y bien ajustada.',
+    },
+    {
+      id: 'taller-maquinas',
+      title: 'Máquinas y resguardos',
+      description: 'Las máquinas tienen guardas instaladas y no muestran daños evidentes.',
+      correctiveAction: 'Apaga y etiqueta el equipo inseguro; solicita inspección antes de volver a usarlo.',
+    },
+    {
+      id: 'taller-orden',
+      title: 'Orden y circulación',
+      description: 'Herramientas, materiales y cables no invaden las zonas de paso.',
+      correctiveAction: 'Organiza herramientas y materiales en zonas designadas y despeja los pasillos.',
+    },
+    {
+      id: 'taller-quimicos',
+      title: 'Sustancias y ventilación',
+      description: 'Los productos están rotulados, cerrados y se usan en un espacio ventilado.',
+      correctiveAction: 'Aísla recipientes sin etiqueta y sigue la ficha de seguridad del producto.',
+    },
+    {
+      id: 'taller-incendio',
+      title: 'Riesgo de incendio',
+      description: 'Materiales inflamables están lejos de chispas y el extintor es accesible.',
+      correctiveAction: 'Retira combustibles de la zona caliente y despeja el acceso al extintor.',
+    },
+    {
+      id: 'taller-energia',
+      title: 'Bloqueo de energía',
+      description: 'Hay un procedimiento visible para desconectar equipos antes de intervenirlos.',
+      correctiveAction: 'Desenergiza y bloquea la máquina antes de limpiar, ajustar o reparar.',
+    },
+  ],
+  comunidad: [
+    {
+      id: 'comunidad-vias',
+      title: 'Vías y espacios comunes',
+      description: 'Los caminos peatonales están despejados, iluminados y sin daños evidentes.',
+      correctiveAction: 'Señaliza el tramo peligroso y reporta obstrucciones o daños al responsable local.',
+    },
+    {
+      id: 'comunidad-alumbrado',
+      title: 'Alumbrado y visibilidad',
+      description: 'Los accesos y zonas de encuentro tienen iluminación funcional.',
+      correctiveAction: 'Reporta luminarias apagadas y prioriza los cruces y rutas de evacuación.',
+    },
+    {
+      id: 'comunidad-extintor',
+      title: 'Equipos de emergencia',
+      description: 'Los extintores o gabinetes están señalizados y no tienen el acceso bloqueado.',
+      correctiveAction: 'Despeja el acceso y coordina la revisión periódica con el comité responsable.',
+    },
+    {
+      id: 'comunidad-riesgos',
+      title: 'Riesgos ambientales',
+      description: 'No hay cables caídos, fugas, acumulación de agua u otros peligros sin señalizar.',
+      correctiveAction: 'Mantén distancia, advierte a otras personas y comunica el riesgo a emergencias o servicios.',
+    },
+    {
+      id: 'comunidad-reunion',
+      title: 'Punto de encuentro',
+      description: 'Existe un lugar seguro conocido para reunirse durante una emergencia.',
+      correctiveAction: 'Acuerda un punto visible y seguro, y compártelo con vecinos y participantes.',
+    },
+    {
+      id: 'comunidad-contactos',
+      title: 'Comunicación y apoyo',
+      description: 'Los contactos de emergencia y responsables comunitarios están actualizados.',
+      correctiveAction: 'Actualiza la lista de contactos y define quién comunica alertas y solicita ayuda.',
+    },
+  ],
+};
+````
+
+## File: src/types/index.ts
+````typescript
+export type Category = 'hogar' | 'educacion' | 'taller' | 'comunidad';
+
+export type EvaluationStatus = 'cumple' | 'observacion' | 'critico' | 'sin_evaluar';
+
+export type RiskLevel = 'BAJO' | 'MODERADO' | 'ALTO';
+
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  description: string;
+  correctiveAction: string;
+  status: EvaluationStatus;
+}
+
+export interface RiskAnalysis {
+  percentage: number;
+  level: RiskLevel;
+  evaluatedCount: number;
+  totalCount: number;
+  criticalCount: number;
+  observationCount: number;
+  safeCount: number;
+}
+
+export interface SavedInspection {
+  id: string;
+  category: Category;
+  createdAt: string;
+  analysis: RiskAnalysis;
+  items: ChecklistItem[];
+  photoUri?: string;
+}
+````
+
+## File: .gitignore
+````
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+````
+
+## File: AGENTS.md
+````markdown
+This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+
+## Expo has changed — do not trust your training data
+
+Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+
+1. Read the major version of the `expo` package in `package.json`.
+2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
+3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+
+## Commands
+
+Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+
+```bash
+npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo start              # start the dev server
+npx expo lint               # lint
+npx tsc --noEmit            # typecheck
+npx expo-doctor             # diagnose dependency and config issues
+npx expo install --fix      # fix incompatible package versions
+```
+
+Run lint and typecheck before declaring any task done.
+
+## Navigation & Routing
+
+- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- Docs: https://docs.expo.dev/router/introduction.md
+
+## Building with EAS
+
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Docs: https://docs.expo.dev/eas/index.md
+
+## Rules
+
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+````
+
+## File: app.json
+````json
+{
+  "expo": {
+    "name": "RiesgoCero",
+    "slug": "riesgocero",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RiesgoCero necesita acceso a tus fotos para adjuntar evidencia a una inspección.",
+          "cameraPermission": "RiesgoCero necesita acceso a la cámara para fotografiar el espacio evaluado.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-font"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
+````
+
+## File: App.tsx
+````typescript
+import { useMemo, useState } from 'react';
+import { Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import PhotoPickerCard, { type PhotoSelection } from './src/components/PhotoPickerCard';
+import RiskMeter from './src/components/RiskMeter';
+import SafetyChecklist from './src/components/SafetyChecklist';
+import TechnicalSummary from './src/components/TechnicalSummary';
+import { checklists, categoryLabels } from './src/data/checklists';
+import type { Category, ChecklistItem, RiskAnalysis, SavedInspection } from './src/types';
+
+const categories: Category[] = ['hogar', 'educacion', 'taller', 'comunidad'];
+
+export default function App() {
+  const [category, setCategory] = useState<Category>('hogar');
+  const [items, setItems] = useState<ChecklistItem[]>(() =>
+    checklists.hogar.map((item) => ({ ...item, status: 'sin_evaluar' })),
+  );
+  const [photo, setPhoto] = useState<PhotoSelection | null>(null);
+  const [history, setHistory] = useState<SavedInspection[]>([]);
+
+  const analysis = useMemo<RiskAnalysis>(() => {
+    const evaluated = items.filter((item) => item.status !== 'sin_evaluar');
+    const criticalCount = items.filter((item) => item.status === 'critico').length;
+    const observationCount = items.filter((item) => item.status === 'observacion').length;
+    const safeCount = items.filter((item) => item.status === 'cumple').length;
+    const points = criticalCount * 100 + observationCount * 40;
+    const percentage = evaluated.length === 0 ? 0 : Math.round(points / evaluated.length);
+
+    return {
+      percentage,
+      level: percentage <= 30 ? 'BAJO' : percentage <= 60 ? 'MODERADO' : 'ALTO',
+      evaluatedCount: evaluated.length,
+      totalCount: items.length,
+      criticalCount,
+      observationCount,
+      safeCount,
+    };
+  }, [items]);
+
+  const changeCategory = (nextCategory: Category) => {
+    setCategory(nextCategory);
+    setItems(checklists[nextCategory].map((item) => ({ ...item, status: 'sin_evaluar' })));
+    setPhoto(null);
+  };
+
+  const changeItemStatus = (itemId: string, status: ChecklistItem['status']) => {
+    setItems((current) =>
+      current.map((item) => (item.id === itemId ? { ...item, status } : item)),
+    );
+  };
+
+  const saveInspection = () => {
+    if (analysis.evaluatedCount === 0) {
+      Alert.alert('Aún no hay evaluación', 'Marca al menos un punto antes de guardar.');
+      return;
+    }
+
+    const inspection: SavedInspection = {
+      id: `${Date.now()}`,
+      category,
+      createdAt: new Date().toISOString(),
+      analysis,
+      items: items.map((item) => ({ ...item })),
+      photoUri: photo?.uri ?? undefined,
+    };
+    setHistory((current) => [inspection, ...current]);
+    Alert.alert('Inspección guardada', 'La evaluación quedó disponible en el historial de esta sesión.');
+  };
+
+  const resetInspection = () => {
+    setItems(checklists[category].map((item) => ({ ...item, status: 'sin_evaluar' })));
+    setPhoto(null);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandIcon}>
+              <Ionicons name="shield-checkmark" size={23} color="#FFFFFF" />
+            </View>
+            <View>
+              <Text style={styles.brandName}>RiesgoCero</Text>
+              <Text style={styles.version}>MVP Pre-v1.0.0</Text>
+            </View>
+          </View>
+          <Text style={styles.headerTitle}>Inspección de seguridad</Text>
+          <Text style={styles.headerSubtitle}>
+            Identifica riesgos y prioriza acciones para espacios más seguros.
+          </Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionEyebrow}>01 · ENTORNO</Text>
+          <Text style={styles.sectionTitle}>¿Qué espacio vas a evaluar?</Text>
+          <View style={styles.categoryGrid}>
+            {categories.map((option) => {
+              const selected = category === option;
+              const icon = {
+                hogar: 'home-outline',
+                educacion: 'school-outline',
+                taller: 'construct-outline',
+                comunidad: 'people-outline',
+              }[option] as 'home-outline' | 'school-outline' | 'construct-outline' | 'people-outline';
+
+              return (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  key={option}
+                  onPress={() => changeCategory(option)}
+                  style={[styles.categoryButton, selected && styles.categoryButtonSelected]}
+                >
+                  <Ionicons name={icon} size={19} color={selected ? '#087F68' : '#718096'} />
+                  <Text style={[styles.categoryText, selected && styles.categoryTextSelected]}>
+                    {categoryLabels[option]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <RiskMeter analysis={analysis} />
+        <PhotoPickerCard photo={photo} onPhotoChange={setPhoto} />
+        <SafetyChecklist items={items} onStatusChange={changeItemStatus} />
+        <TechnicalSummary
+          analysis={analysis}
+          items={items}
+          onReset={resetInspection}
+          onSave={saveInspection}
+        />
+
+        <View style={styles.historySection}>
+          <View style={styles.historyHeader}>
+            <View>
+              <Text style={styles.sectionEyebrow}>REGISTRO LOCAL</Text>
+              <Text style={styles.sectionTitle}>Historial de sesión</Text>
+            </View>
+            <View style={styles.historyCount}>
+              <Text style={styles.historyCountText}>{history.length}</Text>
+            </View>
+          </View>
+          {history.length === 0 ? (
+            <View style={styles.emptyHistory}>
+              <Ionicons name="time-outline" size={21} color="#8290A2" />
+              <Text style={styles.emptyHistoryText}>Las inspecciones que guardes aparecerán aquí.</Text>
+            </View>
+          ) : (
+            history.map((inspection) => (
+              <View key={inspection.id} style={styles.historyCard}>
+                <View style={styles.historyIcon}>
+                  <Ionicons name="clipboard-outline" size={19} color="#087F68" />
+                </View>
+                <View style={styles.historyDetails}>
+                  <Text style={styles.historyCategory}>{categoryLabels[inspection.category]}</Text>
+                  <Text style={styles.historyDate}>
+                    {new Date(inspection.createdAt).toLocaleString('es-EC', {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </Text>
+                </View>
+                <View style={[styles.historyScore, { backgroundColor: scoreColor(inspection.analysis.level) }]}>
+                  <Text style={styles.historyScoreText}>{inspection.analysis.percentage}%</Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+        <Text style={styles.footer}>RiesgoCero · Prevención para todos</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function scoreColor(level: RiskAnalysis['level']) {
+  if (level === 'ALTO') return '#FDE8E7';
+  if (level === 'MODERADO') return '#FFF2D8';
+  return '#E2F5EF';
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F4F7F6',
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 36,
+  },
+  header: {
+    backgroundColor: '#103D3A',
+    borderRadius: 24,
+    padding: 21,
+    marginBottom: 22,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  brandIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: '#087F68',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+  brandName: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  version: {
+    color: '#B8D5CF',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 25,
+    lineHeight: 31,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  headerSubtitle: {
+    color: '#D5E5E1',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 7,
+  },
+  section: {
+    marginBottom: 19,
+  },
+  sectionEyebrow: {
+    color: '#07816A',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    marginBottom: 6,
+  },
+  sectionTitle: {
+    color: '#173A38',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 12,
+    marginHorizontal: -4,
+  },
+  categoryButton: {
+    width: '48%',
+    minHeight: 48,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E5ECE9',
+    borderWidth: 1,
+    borderRadius: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    margin: '1%',
+  },
+  categoryButtonSelected: {
+    borderColor: '#43B49D',
+    backgroundColor: '#EAF7F3',
+  },
+  categoryText: {
+    color: '#5D6A76',
+    fontSize: 13,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  categoryTextSelected: {
+    color: '#087F68',
+    fontWeight: '800',
+  },
+  historySection: {
+    marginTop: 24,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  historyCount: {
+    width: 31,
+    height: 31,
+    borderRadius: 16,
+    backgroundColor: '#E4F2EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyCountText: {
+    color: '#087F68',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  emptyHistory: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E8EEEB',
+    borderWidth: 1,
+    borderRadius: 15,
+    paddingHorizontal: 15,
+  },
+  emptyHistoryText: {
+    color: '#718096',
+    fontSize: 12,
+    lineHeight: 18,
+    flex: 1,
+    marginLeft: 10,
+  },
+  historyCard: {
+    minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E8EEEB',
+    borderWidth: 1,
+    borderRadius: 15,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    marginBottom: 8,
+  },
+  historyIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAF7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyDetails: {
+    flex: 1,
+    marginLeft: 11,
+  },
+  historyCategory: {
+    color: '#173A38',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  historyDate: {
+    color: '#8290A2',
+    fontSize: 11,
+    marginTop: 3,
+  },
+  historyScore: {
+    minWidth: 49,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  historyScoreText: {
+    color: '#173A38',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  footer: {
+    color: '#94A09F',
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 24,
+  },
+});
+````
+
+## File: eslint.config.js
+````javascript
+// https://docs.expo.dev/guides/using-eslint/
+const { defineConfig } = require('eslint/config');
+const expoConfig = require('eslint-config-expo/flat');
+
+module.exports = defineConfig([
+  expoConfig,
+  {
+    ignores: ['dist/*'],
+  },
+]);
+````
+
+## File: index.ts
+````typescript
+import { registerRootComponent } from 'expo';
+
+import App from './App';
+
+// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
+// It also ensures that whether you load the app in Expo Go or in a native build,
+// the environment is set up appropriately
+registerRootComponent(App);
+````
+
+## File: LICENSE
+````
+The MIT License (MIT)
+
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+## File: package.json
+````json
+{
+  "name": "riesgocero",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "expo": "~58.1.3",
+    "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "expo lint"
+  },
+  "private": true
+}
+````
+
+## File: tsconfig.json
+````json
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true
+  }
+}
+````
+
+## File: README.md
+````markdown
+# RiesgoCero · MVP Pre-v1.0.0
+
+Aplicación móvil de evaluación preventiva de riesgos para el hogar, espacios educativos, talleres y espacios comunitarios. Está construida con React Native y Expo Go, con una experiencia pensada para teléfonos y uso offline-first.
+
+## Equipo
+
+- **André Loja** — desarrollo y coordinación del proyecto.
+- **[Nombre de la compañera]** — investigación, diseño y validación comunitaria.
+
+> Reemplazar el texto entre corchetes por el nombre de la compañera antes de publicar.
+
+## Problemática social
+
+Los incidentes cotidianos en viviendas, centros educativos, talleres y espacios comunitarios pueden prevenirse si las personas identifican peligros a tiempo y saben qué acción tomar. Sin embargo, las inspecciones suelen depender de conocimientos técnicos, formatos difíciles de usar o conectividad que no siempre está disponible. RiesgoCero propone una guía móvil sencilla para observar condiciones inseguras, priorizar correcciones y facilitar conversaciones de prevención.
+
+## Funcionalidades completadas en el MVP
+
+- Selector de cuatro entornos: hogar, educación, taller y comunidad.
+- Seis puntos evaluativos prácticos por entorno, con descripción y acción correctiva.
+- Evaluación interactiva por punto: **Seguro**, **Medio** u **Crítico**.
+- Medidor de riesgo reactivo que asigna 0 puntos a Seguro, 40 a Medio y 100 a Crítico, y muestra conteos y porcentaje de los puntos evaluados.
+- Diagnóstico automático con niveles **BAJO**, **MODERADO** y **ALTO**.
+- Lista de acciones priorizada: P1 para puntos críticos y P2 para observaciones.
+- Evidencia opcional mediante cámara, galería o imagen Demo incluida en el paquete.
+- Historial de evaluaciones guardadas disponible durante la sesión actual.
+- Reinicio de una evaluación sin perder las inspecciones guardadas en el historial de sesión.
+- Interfaz en español y diseñada con `StyleSheet`, `react-native-safe-area-context`, `expo-image-picker` y `@expo/vector-icons`.
+- Sin servicios remotos ni cuenta obligatoria: la evaluación funciona sin conexión.
+
+### Cálculo del medidor
+
+El porcentaje se calcula como la suma de puntos de riesgo dividida por la cantidad de ítems evaluados, redondeada al entero más cercano. Los ítems aún sin evaluar no se cuentan en el denominador. Los rangos son:
+
+- **BAJO:** 0–30%
+- **MODERADO:** 31–60%
+- **ALTO:** 61–100%
+
+El diagnóstico es orientativo y no reemplaza una inspección profesional ni los protocolos locales de emergencia.
+
+## Requisitos
+
+- Node.js compatible con el SDK de Expo del proyecto.
+- Expo Go compatible con Expo SDK 58 para abrirlo en un dispositivo.
+
+## Ejecutar en desarrollo
+
+```bash
+npm install
+npx expo start
+```
+
+Escanea el código QR con Expo Go. Las opciones de cámara y galería requieren conceder permisos al sistema; el botón Demo no necesita conectividad ni permisos.
+
+## Hoja de ruta hacia v1.0.0
+
+- **Persistencia local:** conservar historial y borradores después de cerrar la aplicación, con gestión de datos y privacidad clara.
+- **Inspecciones completas:** añadir identificación del lugar, notas, más de una foto y edición de registros.
+- **Accesibilidad y validación:** probar contraste, lectores de pantalla, tamaños de texto y comprensión de los criterios con usuarios de los cuatro entornos.
+- **Contenido revisado:** validar las listas y recomendaciones con profesionales de seguridad y protocolos locales.
+- **Reportes:** generar una ficha compartible o exportable de hallazgos y acciones.
+- **Calidad y publicación:** pruebas de componentes y flujos, revisión en dispositivos iOS y Android, y configuración de builds de producción.
+````

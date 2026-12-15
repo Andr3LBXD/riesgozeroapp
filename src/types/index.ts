@@ -4,6 +4,16 @@ export type EvaluationStatus = 'cumple' | 'observacion' | 'critico' | 'sin_evalu
 
 export type RiskLevel = 'BAJO' | 'MODERADO' | 'ALTO';
 
+export type MaintenanceUrgency = 'INMEDIATA' | 'ALTA' | 'MEDIA' | 'PREVENTIVA';
+
+export interface MaintenancePlan {
+  title: string;
+  urgency: MaintenanceUrgency;
+  diagnosis: string;
+  steps: string[];
+  preventiveMeasure: string;
+}
+
 export interface ChecklistItem {
   id: string;
   title: string;
@@ -29,4 +39,5 @@ export interface SavedInspection {
   analysis: RiskAnalysis;
   items: ChecklistItem[];
   photoUri?: string;
+  maintenancePlans?: MaintenancePlan[];
 }
