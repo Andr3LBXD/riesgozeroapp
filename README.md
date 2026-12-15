@@ -23,7 +23,7 @@ Los incidentes cotidianos en viviendas, centros educativos, talleres y espacios 
 - Lista de acciones priorizada: P1 para puntos críticos y P2 para observaciones.
 - Evidencia opcional mediante cámara, galería o imagen Demo incluida en el paquete.
 - Asesor de mantenimiento offline: normaliza descripciones libres, reconoce grupos de riesgos y combina recomendaciones sin duplicados; genera diagnósticos contextuales para textos no reconocidos y permite anexar los planes al resumen técnico.
-- Historial de evaluaciones guardadas disponible durante la sesión actual.
+- Historial interactivo de sesión con fecha y hora local, entorno, riesgo, resumen del checklist, evidencia y planes anexados; permite expandir detalles y eliminar registros individualmente o limpiar la sesión con confirmación.
 - Reinicio de una evaluación sin perder las inspecciones guardadas en el historial de sesión.
 - Interfaz en español y diseñada con `StyleSheet`, `react-native-safe-area-context`, `expo-image-picker` y `@expo/vector-icons`.
 - Sin servicios remotos ni cuenta obligatoria: la evaluación funciona sin conexión.

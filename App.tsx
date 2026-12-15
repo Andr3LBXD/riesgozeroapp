@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import InspectionHistory from './src/components/InspectionHistory';
 import MaintenanceAdvisorCard from './src/components/MaintenanceAdvisorCard';
 import PhotoPickerCard, { type PhotoSelection } from './src/components/PhotoPickerCard';
 import RiskMeter from './src/components/RiskMeter';
@@ -67,12 +68,22 @@ export default function App() {
       return;
     }
 
+    const savedAt = new Date();
     const inspection: SavedInspection = {
-      id: `${Date.now()}`,
+      id: `${savedAt.getTime()}-${history.length}`,
       category,
-      createdAt: new Date().toISOString(),
+      createdAt: savedAt.toISOString(),
+      localDateTime: savedAt.toLocaleString('es-EC', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
       analysis,
       items: items.map((item) => ({ ...item })),
+      hasPhoto: photo !== null,
+      photoIsDemo: photo?.isDemo ?? false,
       photoUri: photo?.uri ?? undefined,
       maintenancePlans: maintenancePlans.map((plan) => ({ ...plan, steps: [...plan.steps] })),
     };
@@ -155,58 +166,17 @@ export default function App() {
           onSave={saveInspection}
         />
 
-        <View style={styles.historySection}>
-          <View style={styles.historyHeader}>
-            <View>
-              <Text style={styles.sectionEyebrow}>REGISTRO LOCAL</Text>
-              <Text style={styles.sectionTitle}>Historial de sesión</Text>
-            </View>
-            <View style={styles.historyCount}>
-              <Text style={styles.historyCountText}>{history.length}</Text>
-            </View>
-          </View>
-          {history.length === 0 ? (
-            <View style={styles.emptyHistory}>
-              <Ionicons name="time-outline" size={21} color="#8290A2" />
-              <Text style={styles.emptyHistoryText}>Las inspecciones que guardes aparecerán aquí.</Text>
-            </View>
-          ) : (
-            history.map((inspection) => (
-              <View key={inspection.id} style={styles.historyCard}>
-                <View style={styles.historyIcon}>
-                  <Ionicons name="clipboard-outline" size={19} color="#087F68" />
-                </View>
-                <View style={styles.historyDetails}>
-                  <Text style={styles.historyCategory}>{categoryLabels[inspection.category]}</Text>
-                  <Text style={styles.historyDate}>
-                    {new Date(inspection.createdAt).toLocaleString('es-EC', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                    {inspection.maintenancePlans?.length
-                      ? ` · ${inspection.maintenancePlans.length} plan(es)`
-                      : ''}
-                  </Text>
-                </View>
-                <View style={[styles.historyScore, { backgroundColor: scoreColor(inspection.analysis.level) }]}>
-                  <Text style={styles.historyScoreText}>{inspection.analysis.percentage}%</Text>
-                </View>
-              </View>
-            ))
-          )}
-        </View>
+        <InspectionHistory
+          inspections={history}
+          onClearHistory={() => setHistory([])}
+          onDeleteInspection={(id) =>
+            setHistory((current) => current.filter((inspection) => inspection.id !== id))
+          }
+        />
         <Text style={styles.footer}>RiesgoCero · Prevención para todos</Text>
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-function scoreColor(level: RiskAnalysis['level']) {
-  if (level === 'ALTO') return '#FDE8E7';
-  if (level === 'MODERADO') return '#FFF2D8';
-  return '#E2F5EF';
 }
 
 const styles = StyleSheet.create({
@@ -309,91 +279,6 @@ const styles = StyleSheet.create({
   },
   categoryTextSelected: {
     color: '#087F68',
-    fontWeight: '800',
-  },
-  historySection: {
-    marginTop: 24,
-  },
-  historyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  historyCount: {
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    backgroundColor: '#E4F2EE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  historyCountText: {
-    color: '#087F68',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  emptyHistory: {
-    minHeight: 62,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E8EEEB',
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingHorizontal: 15,
-  },
-  emptyHistoryText: {
-    color: '#718096',
-    fontSize: 12,
-    lineHeight: 18,
-    flex: 1,
-    marginLeft: 10,
-  },
-  historyCard: {
-    minHeight: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E8EEEB',
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    marginBottom: 8,
-  },
-  historyIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#EAF7F3',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  historyDetails: {
-    flex: 1,
-    marginLeft: 11,
-  },
-  historyCategory: {
-    color: '#173A38',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  historyDate: {
-    color: '#8290A2',
-    fontSize: 11,
-    marginTop: 3,
-  },
-  historyScore: {
-    minWidth: 49,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 9,
-    alignItems: 'center',
-  },
-  historyScoreText: {
-    color: '#173A38',
-    fontSize: 12,
     fontWeight: '800',
   },
   footer: {

@@ -36,8 +36,11 @@ export interface SavedInspection {
   id: string;
   category: Category;
   createdAt: string;
+  localDateTime: string;
   analysis: RiskAnalysis;
   items: ChecklistItem[];
+  hasPhoto: boolean;
+  photoIsDemo: boolean;
   photoUri?: string;
   maintenancePlans?: MaintenancePlan[];
 }
