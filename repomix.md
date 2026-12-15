@@ -44,6 +44,7 @@ assets/
   splash-icon.png
 src/
   components/
+    MaintenanceAdvisorCard.tsx
     PhotoPickerCard.tsx
     RiskMeter.tsx
     SafetyChecklist.tsx
@@ -52,6 +53,8 @@ src/
     checklists.ts
   types/
     index.ts
+  utils/
+    maintenanceAdvisor.ts
 .gitignore
 AGENTS.md
 app.json
@@ -65,6 +68,431 @@ tsconfig.json
 ````
 
 # Files
+
+## File: src/components/MaintenanceAdvisorCard.tsx
+````typescript
+import { useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { Category, MaintenancePlan, MaintenanceUrgency } from '../types';
+import { generateMaintenancePlan } from '../utils/maintenanceAdvisor';
+
+interface MaintenanceAdvisorCardProps {
+  category: Category;
+  hasPhoto: boolean;
+  onAppendActions: (plan: MaintenancePlan) => void;
+}
+
+const examplePrompts = [
+  'Chispa en un tomacorriente',
+  'Humedad y fuga de agua',
+  'Piso resbaloso en escalera',
+  'Guarda suelta en una máquina',
+  'Ventilación deficiente',
+];
+
+export default function MaintenanceAdvisorCard({
+  category,
+  hasPhoto,
+  onAppendActions,
+}: MaintenanceAdvisorCardProps) {
+  const [description, setDescription] = useState('');
+  const [plan, setPlan] = useState<MaintenancePlan | null>(null);
+  const [appended, setAppended] = useState(false);
+
+  const generatePlan = () => {
+    setPlan(generateMaintenancePlan({ category, description, hasPhoto }));
+    setAppended(false);
+  };
+
+  const appendActions = () => {
+    if (!plan) return;
+    onAppendActions(plan);
+    setAppended(true);
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.heading}>
+        <View style={styles.headingIcon}>
+          <Ionicons name="construct-outline" size={19} color="#087F68" />
+        </View>
+        <View style={styles.headingCopy}>
+          <Text style={styles.eyebrow}>03 · MANTENIMIENTO ASISTIDO</Text>
+          <Text style={styles.title}>Describe el problema</Text>
+        </View>
+      </View>
+
+      <Text style={styles.helper}>
+        Recibe pasos sugeridos en el dispositivo, sin enviar datos a internet.
+      </Text>
+
+      <View style={styles.photoStatus}>
+        <Ionicons
+          name={hasPhoto ? 'image' : 'image-outline'}
+          size={16}
+          color={hasPhoto ? '#087F68' : '#8290A2'}
+        />
+        <Text style={[styles.photoStatusText, hasPhoto && styles.photoStatusAttached]}>
+          {hasPhoto ? 'Evidencia fotográfica adjunta' : 'Sin evidencia fotográfica'}
+        </Text>
+      </View>
+      <Text style={styles.photoNote}>
+        La foto sirve como referencia visual; no se analiza automáticamente.
+      </Text>
+
+      <TextInput
+        accessibilityLabel="Descripción del problema de mantenimiento"
+        multiline
+        maxLength={500}
+        onChangeText={(value) => {
+          setDescription(value);
+          setPlan(null);
+          setAppended(false);
+        }}
+        placeholder="Ej. Hay una fuga de agua cerca de una toma eléctrica..."
+        placeholderTextColor="#9AA6A6"
+        style={styles.input}
+        textAlignVertical="top"
+        value={description}
+      />
+      <Text style={styles.characterCount}>{description.length}/500</Text>
+
+      <Text style={styles.examplesLabel}>Prueba con un ejemplo</Text>
+      <ScrollView
+        contentContainerStyle={styles.chipsContent}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chips}
+      >
+        {examplePrompts.map((prompt) => (
+          <TouchableOpacity
+            accessibilityRole="button"
+            key={prompt}
+            onPress={() => {
+              setDescription(prompt);
+              setPlan(null);
+              setAppended(false);
+            }}
+            style={styles.chip}
+          >
+            <Text style={styles.chipText}>{prompt}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={generatePlan}
+        style={styles.generateButton}
+      >
+        <Ionicons name="sparkles-outline" size={17} color="#FFFFFF" />
+        <Text style={styles.generateButtonText}>Generar mantenimiento</Text>
+      </TouchableOpacity>
+
+      {plan && (
+        <View style={styles.plan}>
+          <View style={styles.planTitleRow}>
+            <Text style={styles.planTitle}>{plan.title}</Text>
+            <UrgencyBadge urgency={plan.urgency} />
+          </View>
+          <Text style={styles.diagnosis}>{plan.diagnosis}</Text>
+
+          <Text style={styles.planSectionTitle}>Pasos sugeridos</Text>
+          {plan.steps.map((step, index) => (
+            <View key={`${index}-${step}`} style={styles.step}>
+              <View style={styles.stepNumber}>
+                <Text style={styles.stepNumberText}>{index + 1}</Text>
+              </View>
+              <Text style={styles.stepText}>{step}</Text>
+            </View>
+          ))}
+
+          <View style={styles.preventiveBox}>
+            <Ionicons name="shield-checkmark-outline" size={16} color="#087F68" />
+            <Text style={styles.preventiveText}>
+              <Text style={styles.preventiveLabel}>Prevención: </Text>
+              {plan.preventiveMeasure}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={appended}
+            onPress={appendActions}
+            style={[styles.appendButton, appended && styles.appendedButton]}
+          >
+            <Ionicons
+              name={appended ? 'checkmark-circle-outline' : 'copy-outline'}
+              size={17}
+              color={appended ? '#087F68' : '#FFFFFF'}
+            />
+            <Text style={[styles.appendButtonText, appended && styles.appendedButtonLabel]}>
+              {appended ? 'Acciones anexadas al resumen' : 'Anexar al resumen técnico'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function UrgencyBadge({ urgency }: { urgency: MaintenanceUrgency }) {
+  const colors = urgencyColors(urgency);
+  return (
+    <View style={[styles.urgencyBadge, { backgroundColor: colors.background }]}>
+      <Text style={[styles.urgencyText, { color: colors.foreground }]}>{urgency}</Text>
+    </View>
+  );
+}
+
+function urgencyColors(urgency: MaintenanceUrgency) {
+  if (urgency === 'INMEDIATA') return { foreground: '#B63D38', background: '#FDEBE9' };
+  if (urgency === 'ALTA') return { foreground: '#A96A0A', background: '#FFF1D8' };
+  if (urgency === 'MEDIA') return { foreground: '#496A9B', background: '#EAF0FA' };
+  return { foreground: '#087F68', background: '#E6F6F0' };
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    padding: 16,
+    marginBottom: 16,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAF7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  headingCopy: {
+    flex: 1,
+  },
+  eyebrow: {
+    color: '#07816A',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 4,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  helper: {
+    color: '#718096',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 10,
+  },
+  photoStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  photoStatusText: {
+    color: '#8290A2',
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 6,
+  },
+  photoStatusAttached: {
+    color: '#087F68',
+  },
+  photoNote: {
+    color: '#9AA6A6',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 4,
+  },
+  input: {
+    minHeight: 94,
+    borderColor: '#E4ECE8',
+    borderWidth: 1,
+    borderRadius: 12,
+    backgroundColor: '#FAFCFB',
+    color: '#173A38',
+    fontSize: 12,
+    lineHeight: 18,
+    paddingHorizontal: 12,
+    paddingTop: 11,
+    paddingBottom: 10,
+    marginTop: 12,
+  },
+  characterCount: {
+    alignSelf: 'flex-end',
+    color: '#9AA6A6',
+    fontSize: 9,
+    marginTop: 4,
+  },
+  examplesLabel: {
+    color: '#687A87',
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  chips: {
+    marginTop: 8,
+  },
+  chipsContent: {
+    paddingRight: 2,
+  },
+  chip: {
+    backgroundColor: '#F0F6F4',
+    borderColor: '#E2ECE8',
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginRight: 7,
+  },
+  chipText: {
+    color: '#4F6F68',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  generateButton: {
+    minHeight: 44,
+    backgroundColor: '#087F68',
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 13,
+  },
+  generateButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    marginLeft: 7,
+  },
+  plan: {
+    borderTopColor: '#EAF0ED',
+    borderTopWidth: 1,
+    marginTop: 15,
+    paddingTop: 14,
+  },
+  planTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  planTitle: {
+    flex: 1,
+    color: '#173A38',
+    fontSize: 14,
+    fontWeight: '800',
+    marginRight: 8,
+  },
+  urgencyBadge: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  urgencyText: {
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 0.3,
+  },
+  diagnosis: {
+    color: '#687A87',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 8,
+  },
+  planSectionTitle: {
+    color: '#173A38',
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 14,
+    marginBottom: 8,
+  },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  stepNumber: {
+    width: 19,
+    height: 19,
+    borderRadius: 7,
+    backgroundColor: '#EFF8F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  stepNumberText: {
+    color: '#087F68',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  stepText: {
+    flex: 1,
+    color: '#687A87',
+    fontSize: 10,
+    lineHeight: 15,
+    paddingTop: 1,
+  },
+  preventiveBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#EFF8F5',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 5,
+  },
+  preventiveText: {
+    flex: 1,
+    color: '#4F6F68',
+    fontSize: 10,
+    lineHeight: 15,
+    marginLeft: 7,
+  },
+  preventiveLabel: {
+    color: '#087F68',
+    fontWeight: '800',
+  },
+  appendButton: {
+    minHeight: 41,
+    backgroundColor: '#173A38',
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  appendedButton: {
+    backgroundColor: '#E6F6F0',
+  },
+  appendButtonText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    marginLeft: 6,
+  },
+  appendedButtonLabel: {
+    color: '#087F68',
+  },
+});
+````
 
 ## File: src/components/PhotoPickerCard.tsx
 ````typescript
@@ -678,285 +1106,6 @@ const styles = StyleSheet.create({
 });
 ````
 
-## File: src/components/TechnicalSummary.tsx
-````typescript
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import type { ChecklistItem, RiskAnalysis } from '../types';
-
-interface TechnicalSummaryProps {
-  analysis: RiskAnalysis;
-  items: ChecklistItem[];
-  onSave: () => void;
-  onReset: () => void;
-}
-
-export default function TechnicalSummary({
-  analysis,
-  items,
-  onSave,
-  onReset,
-}: TechnicalSummaryProps) {
-  const criticalItems = items.filter((item) => item.status === 'critico');
-  const observationItems = items.filter((item) => item.status === 'observacion');
-  const isEmpty = analysis.evaluatedCount === 0;
-
-  return (
-    <View style={styles.card}>
-      <View style={styles.heading}>
-        <View style={styles.headingIcon}>
-          <Ionicons name="document-text-outline" size={19} color="#087F68" />
-        </View>
-        <View>
-          <Text style={styles.eyebrow}>03 · RESULTADO</Text>
-          <Text style={styles.title}>Resumen técnico</Text>
-        </View>
-      </View>
-
-      <View style={[styles.diagnosis, { backgroundColor: diagnosisColors(analysis.level).background }]}>
-        <Ionicons
-          name={isEmpty ? 'information-circle-outline' : analysis.level === 'ALTO' ? 'warning-outline' : 'shield-checkmark-outline'}
-          size={19}
-          color={isEmpty ? '#718096' : diagnosisColors(analysis.level).foreground}
-        />
-        <Text style={[styles.diagnosisText, { color: isEmpty ? '#687A87' : diagnosisColors(analysis.level).foreground }]}>
-          {diagnosis(analysis)}
-        </Text>
-      </View>
-
-      <Text style={styles.actionsTitle}>Acciones correctivas priorizadas</Text>
-      {isEmpty ? (
-        <Text style={styles.noActions}>Evalúa los puntos para generar un diagnóstico y sus acciones.</Text>
-      ) : criticalItems.length === 0 && observationItems.length === 0 ? (
-        <View style={styles.clearState}>
-          <Ionicons name="checkmark-circle-outline" size={18} color="#159776" />
-          <Text style={styles.clearStateText}>Sin acciones pendientes. Mantén las buenas prácticas.</Text>
-        </View>
-      ) : (
-        <View>
-          {criticalItems.map((item) => (
-            <ActionItem key={item.id} item={item} priority={1} />
-          ))}
-          {observationItems.map((item) => (
-            <ActionItem key={item.id} item={item} priority={2} />
-          ))}
-        </View>
-      )}
-
-      <View style={styles.buttons}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          disabled={isEmpty}
-          onPress={onSave}
-          style={[styles.saveButton, isEmpty && styles.disabledButton]}
-        >
-          <Ionicons name="bookmark-outline" size={17} color="#FFFFFF" />
-          <Text style={styles.saveButtonText}>Guardar en Historial</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" onPress={onReset} style={styles.resetButton}>
-          <Ionicons name="refresh-outline" size={17} color="#62716F" />
-          <Text style={styles.resetButtonText}>Reiniciar</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-function ActionItem({ item, priority }: { item: ChecklistItem; priority: 1 | 2 }) {
-  const critical = priority === 1;
-  return (
-    <View style={styles.action}>
-      <View style={[styles.priorityBadge, critical ? styles.priorityOne : styles.priorityTwo]}>
-        <Text style={[styles.priorityText, critical ? styles.priorityOneText : styles.priorityTwoText]}>
-          P{priority}
-        </Text>
-      </View>
-      <View style={styles.actionCopy}>
-        <Text style={styles.actionName}>{item.title}</Text>
-        <Text style={styles.actionDescription}>{item.correctiveAction}</Text>
-      </View>
-    </View>
-  );
-}
-
-function diagnosis(analysis: RiskAnalysis) {
-  if (analysis.evaluatedCount === 0) {
-    return 'Completa la lista para obtener una valoración automática del entorno.';
-  }
-  if (analysis.level === 'ALTO') {
-    return `Riesgo alto (${analysis.percentage}%). Atiende de inmediato los puntos críticos y limita la exposición.`;
-  }
-  if (analysis.level === 'MODERADO') {
-    return `Riesgo moderado (${analysis.percentage}%). Programa correcciones y verifica los puntos observados.`;
-  }
-  return `Riesgo bajo (${analysis.percentage}%). Mantén las medidas preventivas y corrige las observaciones identificadas.`;
-}
-
-function diagnosisColors(level: RiskAnalysis['level']) {
-  if (level === 'ALTO') return { foreground: '#B63D38', background: '#FDEBE9' };
-  if (level === 'MODERADO') return { foreground: '#A96A0A', background: '#FFF4DF' };
-  return { foreground: '#087F68', background: '#E6F6F0' };
-}
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E7EEEB',
-    borderWidth: 1,
-    borderRadius: 19,
-    padding: 16,
-  },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#EAF7F3',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  eyebrow: {
-    color: '#07816A',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  title: {
-    color: '#173A38',
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  diagnosis: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    borderRadius: 12,
-    padding: 12,
-    marginTop: 15,
-  },
-  diagnosisText: {
-    flex: 1,
-    fontSize: 11,
-    lineHeight: 17,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  actionsTitle: {
-    color: '#173A38',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 16,
-    marginBottom: 9,
-  },
-  noActions: {
-    color: '#8290A2',
-    fontSize: 11,
-    lineHeight: 17,
-    paddingBottom: 5,
-  },
-  clearState: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingBottom: 5,
-  },
-  clearStateText: {
-    color: '#5D756D',
-    fontSize: 11,
-    flex: 1,
-    lineHeight: 16,
-    marginLeft: 7,
-  },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    borderTopColor: '#EDF1EF',
-    borderTopWidth: 1,
-    paddingTop: 11,
-    paddingBottom: 3,
-  },
-  priorityBadge: {
-    minWidth: 28,
-    height: 24,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 9,
-  },
-  priorityOne: {
-    backgroundColor: '#FDEBE9',
-  },
-  priorityTwo: {
-    backgroundColor: '#FFF4DF',
-  },
-  priorityText: {
-    fontSize: 9,
-    fontWeight: '900',
-  },
-  priorityOneText: {
-    color: '#B63D38',
-  },
-  priorityTwoText: {
-    color: '#A96A0A',
-  },
-  actionCopy: {
-    flex: 1,
-  },
-  actionName: {
-    color: '#203F3C',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  actionDescription: {
-    color: '#718096',
-    fontSize: 10,
-    lineHeight: 15,
-    marginTop: 3,
-  },
-  buttons: {
-    flexDirection: 'row',
-    marginTop: 15,
-  },
-  saveButton: {
-    flex: 1,
-    minHeight: 45,
-    backgroundColor: '#087F68',
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    marginRight: 8,
-  },
-  disabledButton: {
-    backgroundColor: '#9FBAB3',
-  },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-    marginLeft: 6,
-  },
-  resetButton: {
-    minHeight: 45,
-    paddingHorizontal: 13,
-    backgroundColor: '#F2F5F4',
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  resetButtonText: {
-    color: '#62716F',
-    fontSize: 11,
-    fontWeight: '700',
-    marginLeft: 5,
-  },
-});
-````
-
 ## File: src/data/checklists.ts
 ````typescript
 import type { Category, ChecklistItem } from '../types';
@@ -1126,39 +1275,189 @@ export const checklists: Record<Category, ChecklistDefinition[]> = {
 };
 ````
 
-## File: src/types/index.ts
+## File: src/utils/maintenanceAdvisor.ts
 ````typescript
-export type Category = 'hogar' | 'educacion' | 'taller' | 'comunidad';
+import type { Category, MaintenancePlan, MaintenanceUrgency } from '../types';
 
-export type EvaluationStatus = 'cumple' | 'observacion' | 'critico' | 'sin_evaluar';
-
-export type RiskLevel = 'BAJO' | 'MODERADO' | 'ALTO';
-
-export interface ChecklistItem {
-  id: string;
-  title: string;
-  description: string;
-  correctiveAction: string;
-  status: EvaluationStatus;
-}
-
-export interface RiskAnalysis {
-  percentage: number;
-  level: RiskLevel;
-  evaluatedCount: number;
-  totalCount: number;
-  criticalCount: number;
-  observationCount: number;
-  safeCount: number;
-}
-
-export interface SavedInspection {
-  id: string;
+interface GenerateMaintenancePlanInput {
   category: Category;
-  createdAt: string;
-  analysis: RiskAnalysis;
-  items: ChecklistItem[];
-  photoUri?: string;
+  description: string;
+  hasPhoto: boolean;
+}
+
+interface MaintenanceRecommendation {
+  keywords: string[];
+  title: string;
+  urgency: MaintenanceUrgency;
+  diagnosis: string;
+  steps: string[];
+  preventiveMeasure: string;
+}
+
+const recommendations: MaintenanceRecommendation[] = [
+  {
+    keywords: ['fuego', 'humo', 'llama', 'incendio', 'extintor', 'inflamable'],
+    title: 'Control de riesgo de incendio',
+    urgency: 'INMEDIATA',
+    diagnosis: 'La descripción menciona señales o equipos relacionados con riesgo de incendio.',
+    steps: [
+      'Si hay fuego o humo activo, aléjate, avisa a las personas cercanas y contacta a emergencias.',
+      'No manipules equipos calientes ni intentes controlar un incendio si no tienes capacitación.',
+      'Solicita una revisión del extintor y de las fuentes de calor por personal competente.',
+    ],
+    preventiveMeasure: 'Mantén despejadas las salidas y revisa periódicamente extintores, alarmas y materiales combustibles.',
+  },
+  {
+    keywords: ['electric', 'cable', 'chispa', 'enchufe', 'tomacorriente', 'toma de corriente', 'cortocircuito'],
+    title: 'Revisión de instalación eléctrica',
+    urgency: 'INMEDIATA',
+    diagnosis: 'El texto menciona una posible condición insegura en cables, conexiones o equipos eléctricos.',
+    steps: [
+      'Mantén a las personas alejadas; no toques cables expuestos, enchufes dañados ni superficies mojadas.',
+      'Si es seguro hacerlo, corta la energía desde el interruptor principal y deja de usar el equipo afectado.',
+      'Pide una inspección y reparación a un electricista calificado antes de volver a energizar la zona.',
+    ],
+    preventiveMeasure: 'Evita sobrecargar tomacorrientes y reemplaza cables o conexiones deteriorados con personal calificado.',
+  },
+  {
+    keywords: ['herramient', 'maquina', 'guarda', 'resguardo', 'taladro', 'sierra'],
+    title: 'Mantenimiento seguro de herramientas y máquinas',
+    urgency: 'ALTA',
+    diagnosis: 'La descripción apunta a una herramienta, máquina o resguardo que requiere revisión.',
+    steps: [
+      'Detén el uso y señaliza el equipo hasta que se confirme que puede operarse de forma segura.',
+      'Desconecta y bloquea la fuente de energía antes de limpiar o inspeccionar, según el procedimiento del lugar.',
+      'Solicita a una persona competente reparar la guarda o la pieza; verifica su funcionamiento antes de reiniciar.',
+    ],
+    preventiveMeasure: 'Incluye una inspección visual antes de cada uso y un calendario de mantenimiento preventivo.',
+  },
+  {
+    keywords: ['humedad', 'fuga', 'agua', 'filtracion', 'inundacion', 'goteo'],
+    title: 'Control de humedad y fugas',
+    urgency: 'ALTA',
+    diagnosis: 'El texto menciona agua, humedad o una posible fuga que puede deteriorar el espacio y generar otros riesgos.',
+    steps: [
+      'Señaliza el área mojada y evita el contacto con tomas, cables o equipos eléctricos.',
+      'Si puedes hacerlo sin riesgo, cierra la llave de paso y retira objetos que puedan dañarse.',
+      'Localiza y repara el origen de la filtración; seca el área y verifica que no haya daños ocultos.',
+    ],
+    preventiveMeasure: 'Revisa periódicamente tuberías, techos y sellos; atiende las filtraciones al primer indicio.',
+  },
+  {
+    keywords: ['caida', 'resbal', 'piso', 'escalera', 'pasamanos', 'tropiezo'],
+    title: 'Prevención de caídas',
+    urgency: 'ALTA',
+    diagnosis: 'La descripción señala una condición del piso, escalera o circulación que podría provocar una caída.',
+    steps: [
+      'Advierte a otras personas y restringe el paso por el tramo peligroso.',
+      'Seca derrames si es seguro, retira obstáculos y mejora la iluminación del recorrido.',
+      'Repara superficies sueltas y asegura pasamanos antes de habilitar el paso normalmente.',
+    ],
+    preventiveMeasure: 'Mantén las rutas despejadas, usa superficies antideslizantes y verifica regularmente escaleras y pasamanos.',
+  },
+  {
+    keywords: ['ventilacion', 'ventilador', 'extractor', 'aire viciado', 'monoxido'],
+    title: 'Revisión de ventilación',
+    urgency: 'MEDIA',
+    diagnosis: 'El texto indica que la renovación de aire o el sistema de ventilación podría ser insuficiente.',
+    steps: [
+      'Ventila el espacio de forma segura y reduce temporalmente la actividad que genere humo, polvo o vapores.',
+      'Revisa que rejillas y extractores no estén obstruidos; no desmontes equipos eléctricos energizados.',
+      'Solicita mantenimiento del sistema si persiste el problema o hay síntomas de malestar.',
+    ],
+    preventiveMeasure: 'Limpia rejillas y filtros según las indicaciones del fabricante y conserva entradas de aire despejadas.',
+  },
+];
+
+const categoryPlans: Record<Category, Omit<MaintenanceRecommendation, 'keywords'>> = {
+  hogar: {
+    title: 'Mantenimiento preventivo del hogar',
+    urgency: 'PREVENTIVA',
+    diagnosis: 'No se describió una falla concreta; se propone una revisión preventiva básica del hogar.',
+    steps: [
+      'Recorre las áreas comunes y observa conexiones, pisos, salidas y equipos de uso frecuente.',
+      'Anota cualquier daño y atiende primero aquello que pueda afectar la seguridad de las personas.',
+      'Consulta a personal calificado cuando la reparación implique electricidad, gas o estructura.',
+    ],
+    preventiveMeasure: 'Programa revisiones periódicas y mantén rutas de salida, detectores y contactos de emergencia accesibles.',
+  },
+  educacion: {
+    title: 'Mantenimiento preventivo educativo',
+    urgency: 'PREVENTIVA',
+    diagnosis: 'No se indicó una falla específica; conviene revisar preventivamente aulas y espacios comunes.',
+    steps: [
+      'Inspecciona salidas, mobiliario, patios y equipos de emergencia antes de las actividades.',
+      'Registra daños, delimita zonas inseguras y comunícalos a la persona responsable del centro.',
+      'Confirma que estudiantes y personal conozcan las rutas de evacuación y el punto de encuentro.',
+    ],
+    preventiveMeasure: 'Usa una lista periódica de revisión y resuelve los reportes antes de volver a habilitar zonas inseguras.',
+  },
+  taller: {
+    title: 'Mantenimiento preventivo del taller',
+    urgency: 'PREVENTIVA',
+    diagnosis: 'No se detalló una falla concreta; se recomienda una inspección preventiva del taller y sus equipos.',
+    steps: [
+      'Revisa el orden de circulación, el estado de herramientas y la disponibilidad de protección personal.',
+      'Retira del servicio y señaliza cualquier equipo con daño o resguardo faltante.',
+      'Registra hallazgos y solicita mantenimiento a una persona competente antes de reanudar el uso.',
+    ],
+    preventiveMeasure: 'Realiza inspecciones antes del uso y conserva las instrucciones y calendarios de mantenimiento visibles.',
+  },
+  comunidad: {
+    title: 'Mantenimiento preventivo comunitario',
+    urgency: 'PREVENTIVA',
+    diagnosis: 'No se reportó un problema específico; se sugiere una revisión preventiva de las áreas compartidas.',
+    steps: [
+      'Recorre accesos, rutas peatonales, iluminación y puntos de encuentro.',
+      'Señaliza peligros que requieran atención y comunícalos al responsable o comité local.',
+      'Verifica que los contactos de emergencia y los acuerdos de comunicación estén actualizados.',
+    ],
+    preventiveMeasure: 'Acuerda revisiones comunitarias periódicas y da seguimiento a los riesgos reportados hasta su corrección.',
+  },
+};
+
+const generalDescriptionPattern =
+  /^(?:(?:en|del|de|el|la|un|una|para)\s+)*(?:algo esta mal|descripcion|evaluacion|falla|general|inspeccion|mantenimiento|no funciona|no se|problema|revisar|revision|riesgo|sin detalles|sin especificar|todo)(?:\s+(?:(?:en|del|de|el|la|un|una|para)\s+)?(?:hogar|casa|aula|escuela|taller|comunidad|espacio|lugar|general|por revisar|pendiente|de seguridad|esta mal))*$/;
+
+export function generateMaintenancePlan({
+  category,
+  description,
+  hasPhoto,
+}: GenerateMaintenancePlanInput): MaintenancePlan {
+  const normalizedDescription = normalize(description.trim());
+  const isGeneralDescription =
+    !normalizedDescription || generalDescriptionPattern.test(normalizedDescription);
+  const recommendation = !isGeneralDescription
+    ? recommendations.find((item) =>
+        item.keywords.some((keyword) => normalizedDescription.includes(keyword)),
+      )
+    : undefined;
+  const plan = recommendation ?? categoryPlans[category];
+  const diagnosis =
+    !recommendation && !isGeneralDescription
+      ? 'No se identificó una palabra clave conocida en el texto. Se ofrece una guía preventiva según el entorno.'
+      : plan.diagnosis;
+  const evidenceNote = hasPhoto
+    ? ' La foto queda como evidencia de referencia; el diagnóstico se genera localmente a partir del texto.'
+    : ' No hay foto adjunta; el plan se basa únicamente en la descripción.';
+
+  return {
+    title: plan.title,
+    urgency: plan.urgency,
+    diagnosis: `${diagnosis}${evidenceNote}`,
+    steps: [...plan.steps],
+    preventiveMeasure: plan.preventiveMeasure,
+  };
+}
+
+function normalize(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.,;:!?¿¡]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 ````
 
@@ -1292,18 +1591,516 @@ Docs: https://docs.expo.dev/eas/index.md
 }
 ````
 
+## File: eslint.config.js
+````javascript
+// https://docs.expo.dev/guides/using-eslint/
+const { defineConfig } = require('eslint/config');
+const expoConfig = require('eslint-config-expo/flat');
+
+module.exports = defineConfig([
+  expoConfig,
+  {
+    ignores: ['dist/*'],
+  },
+]);
+````
+
+## File: index.ts
+````typescript
+import { registerRootComponent } from 'expo';
+
+import App from './App';
+
+// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
+// It also ensures that whether you load the app in Expo Go or in a native build,
+// the environment is set up appropriately
+registerRootComponent(App);
+````
+
+## File: LICENSE
+````
+The MIT License (MIT)
+
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+## File: package.json
+````json
+{
+  "name": "riesgocero",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "expo": "~58.1.3",
+    "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "expo lint"
+  },
+  "private": true
+}
+````
+
+## File: tsconfig.json
+````json
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true
+  }
+}
+````
+
+## File: src/components/TechnicalSummary.tsx
+````typescript
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { ChecklistItem, MaintenancePlan, RiskAnalysis } from '../types';
+
+interface TechnicalSummaryProps {
+  analysis: RiskAnalysis;
+  items: ChecklistItem[];
+  maintenancePlans: MaintenancePlan[];
+  onSave: () => void;
+  onReset: () => void;
+}
+
+export default function TechnicalSummary({
+  analysis,
+  items,
+  maintenancePlans,
+  onSave,
+  onReset,
+}: TechnicalSummaryProps) {
+  const criticalItems = items.filter((item) => item.status === 'critico');
+  const observationItems = items.filter((item) => item.status === 'observacion');
+  const isEmpty = analysis.evaluatedCount === 0;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.heading}>
+        <View style={styles.headingIcon}>
+          <Ionicons name="document-text-outline" size={19} color="#087F68" />
+        </View>
+        <View>
+          <Text style={styles.eyebrow}>04 · RESULTADO</Text>
+          <Text style={styles.title}>Resumen técnico</Text>
+        </View>
+      </View>
+
+      <View style={[styles.diagnosis, { backgroundColor: diagnosisColors(analysis.level).background }]}>
+        <Ionicons
+          name={isEmpty ? 'information-circle-outline' : analysis.level === 'ALTO' ? 'warning-outline' : 'shield-checkmark-outline'}
+          size={19}
+          color={isEmpty ? '#718096' : diagnosisColors(analysis.level).foreground}
+        />
+        <Text style={[styles.diagnosisText, { color: isEmpty ? '#687A87' : diagnosisColors(analysis.level).foreground }]}>
+          {diagnosis(analysis)}
+        </Text>
+      </View>
+
+      <Text style={styles.actionsTitle}>Acciones correctivas priorizadas</Text>
+      {isEmpty ? (
+        <Text style={styles.noActions}>Evalúa los puntos para generar un diagnóstico y sus acciones.</Text>
+      ) : criticalItems.length === 0 && observationItems.length === 0 ? (
+        <View style={styles.clearState}>
+          <Ionicons name="checkmark-circle-outline" size={18} color="#159776" />
+          <Text style={styles.clearStateText}>Sin acciones pendientes. Mantén las buenas prácticas.</Text>
+        </View>
+      ) : (
+        <View>
+          {criticalItems.map((item) => (
+            <ActionItem key={item.id} item={item} priority={1} />
+          ))}
+          {observationItems.map((item) => (
+            <ActionItem key={item.id} item={item} priority={2} />
+          ))}
+        </View>
+      )}
+
+      {maintenancePlans.length > 0 && (
+        <View style={styles.maintenanceSection}>
+          <Text style={styles.actionsTitle}>Planes anexados del asesor</Text>
+          {maintenancePlans.map((plan, index) => (
+            <View key={`${plan.title}-${index}`} style={styles.maintenancePlan}>
+              <View style={styles.maintenanceTitleRow}>
+                <Text style={styles.maintenanceTitle}>{plan.title}</Text>
+                <Text style={styles.maintenanceUrgency}>{plan.urgency}</Text>
+              </View>
+              <Text style={styles.maintenanceDiagnosis}>{plan.diagnosis}</Text>
+              {plan.steps.map((step, stepIndex) => (
+                <Text key={`${stepIndex}-${step}`} style={styles.maintenanceStep}>
+                  {stepIndex + 1}. {step}
+                </Text>
+              ))}
+              <Text style={styles.maintenancePreventive}>
+                Prevención: {plan.preventiveMeasure}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.buttons}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={isEmpty}
+          onPress={onSave}
+          style={[styles.saveButton, isEmpty && styles.disabledButton]}
+        >
+          <Ionicons name="bookmark-outline" size={17} color="#FFFFFF" />
+          <Text style={styles.saveButtonText}>Guardar en Historial</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={onReset} style={styles.resetButton}>
+          <Ionicons name="refresh-outline" size={17} color="#62716F" />
+          <Text style={styles.resetButtonText}>Reiniciar</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function ActionItem({ item, priority }: { item: ChecklistItem; priority: 1 | 2 }) {
+  const critical = priority === 1;
+  return (
+    <View style={styles.action}>
+      <View style={[styles.priorityBadge, critical ? styles.priorityOne : styles.priorityTwo]}>
+        <Text style={[styles.priorityText, critical ? styles.priorityOneText : styles.priorityTwoText]}>
+          P{priority}
+        </Text>
+      </View>
+      <View style={styles.actionCopy}>
+        <Text style={styles.actionName}>{item.title}</Text>
+        <Text style={styles.actionDescription}>{item.correctiveAction}</Text>
+      </View>
+    </View>
+  );
+}
+
+function diagnosis(analysis: RiskAnalysis) {
+  if (analysis.evaluatedCount === 0) {
+    return 'Completa la lista para obtener una valoración automática del entorno.';
+  }
+  if (analysis.level === 'ALTO') {
+    return `Riesgo alto (${analysis.percentage}%). Atiende de inmediato los puntos críticos y limita la exposición.`;
+  }
+  if (analysis.level === 'MODERADO') {
+    return `Riesgo moderado (${analysis.percentage}%). Programa correcciones y verifica los puntos observados.`;
+  }
+  return `Riesgo bajo (${analysis.percentage}%). Mantén las medidas preventivas y corrige las observaciones identificadas.`;
+}
+
+function diagnosisColors(level: RiskAnalysis['level']) {
+  if (level === 'ALTO') return { foreground: '#B63D38', background: '#FDEBE9' };
+  if (level === 'MODERADO') return { foreground: '#A96A0A', background: '#FFF4DF' };
+  return { foreground: '#087F68', background: '#E6F6F0' };
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7EEEB',
+    borderWidth: 1,
+    borderRadius: 19,
+    padding: 16,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAF7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  eyebrow: {
+    color: '#07816A',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  title: {
+    color: '#173A38',
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  diagnosis: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 15,
+  },
+  diagnosisText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 17,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  actionsTitle: {
+    color: '#173A38',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 16,
+    marginBottom: 9,
+  },
+  noActions: {
+    color: '#8290A2',
+    fontSize: 11,
+    lineHeight: 17,
+    paddingBottom: 5,
+  },
+  clearState: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 5,
+  },
+  clearStateText: {
+    color: '#5D756D',
+    fontSize: 11,
+    flex: 1,
+    lineHeight: 16,
+    marginLeft: 7,
+  },
+  maintenanceSection: {
+    borderTopColor: '#EDF1EF',
+    borderTopWidth: 1,
+    marginTop: 13,
+  },
+  maintenancePlan: {
+    backgroundColor: '#F6FAF8',
+    borderRadius: 11,
+    padding: 11,
+    marginBottom: 8,
+  },
+  maintenanceTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  maintenanceTitle: {
+    flex: 1,
+    color: '#203F3C',
+    fontSize: 11,
+    fontWeight: '800',
+    marginRight: 7,
+  },
+  maintenanceUrgency: {
+    color: '#A96A0A',
+    fontSize: 8,
+    fontWeight: '900',
+  },
+  maintenanceDiagnosis: {
+    color: '#687A87',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 6,
+  },
+  maintenanceStep: {
+    color: '#687A87',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+  maintenancePreventive: {
+    color: '#087F68',
+    fontSize: 10,
+    lineHeight: 15,
+    fontWeight: '700',
+    marginTop: 7,
+  },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderTopColor: '#EDF1EF',
+    borderTopWidth: 1,
+    paddingTop: 11,
+    paddingBottom: 3,
+  },
+  priorityBadge: {
+    minWidth: 28,
+    height: 24,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+  priorityOne: {
+    backgroundColor: '#FDEBE9',
+  },
+  priorityTwo: {
+    backgroundColor: '#FFF4DF',
+  },
+  priorityText: {
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  priorityOneText: {
+    color: '#B63D38',
+  },
+  priorityTwoText: {
+    color: '#A96A0A',
+  },
+  actionCopy: {
+    flex: 1,
+  },
+  actionName: {
+    color: '#203F3C',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  actionDescription: {
+    color: '#718096',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 3,
+  },
+  buttons: {
+    flexDirection: 'row',
+    marginTop: 15,
+  },
+  saveButton: {
+    flex: 1,
+    minHeight: 45,
+    backgroundColor: '#087F68',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    marginRight: 8,
+  },
+  disabledButton: {
+    backgroundColor: '#9FBAB3',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    marginLeft: 6,
+  },
+  resetButton: {
+    minHeight: 45,
+    paddingHorizontal: 13,
+    backgroundColor: '#F2F5F4',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+  },
+  resetButtonText: {
+    color: '#62716F',
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 5,
+  },
+});
+````
+
+## File: src/types/index.ts
+````typescript
+export type Category = 'hogar' | 'educacion' | 'taller' | 'comunidad';
+
+export type EvaluationStatus = 'cumple' | 'observacion' | 'critico' | 'sin_evaluar';
+
+export type RiskLevel = 'BAJO' | 'MODERADO' | 'ALTO';
+
+export type MaintenanceUrgency = 'INMEDIATA' | 'ALTA' | 'MEDIA' | 'PREVENTIVA';
+
+export interface MaintenancePlan {
+  title: string;
+  urgency: MaintenanceUrgency;
+  diagnosis: string;
+  steps: string[];
+  preventiveMeasure: string;
+}
+
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  description: string;
+  correctiveAction: string;
+  status: EvaluationStatus;
+}
+
+export interface RiskAnalysis {
+  percentage: number;
+  level: RiskLevel;
+  evaluatedCount: number;
+  totalCount: number;
+  criticalCount: number;
+  observationCount: number;
+  safeCount: number;
+}
+
+export interface SavedInspection {
+  id: string;
+  category: Category;
+  createdAt: string;
+  analysis: RiskAnalysis;
+  items: ChecklistItem[];
+  photoUri?: string;
+  maintenancePlans?: MaintenancePlan[];
+}
+````
+
 ## File: App.tsx
 ````typescript
 import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaintenanceAdvisorCard from './src/components/MaintenanceAdvisorCard';
 import PhotoPickerCard, { type PhotoSelection } from './src/components/PhotoPickerCard';
 import RiskMeter from './src/components/RiskMeter';
 import SafetyChecklist from './src/components/SafetyChecklist';
 import TechnicalSummary from './src/components/TechnicalSummary';
 import { checklists, categoryLabels } from './src/data/checklists';
-import type { Category, ChecklistItem, RiskAnalysis, SavedInspection } from './src/types';
+import type {
+  Category,
+  ChecklistItem,
+  MaintenancePlan,
+  RiskAnalysis,
+  SavedInspection,
+} from './src/types';
 
 const categories: Category[] = ['hogar', 'educacion', 'taller', 'comunidad'];
 
@@ -1314,6 +2111,8 @@ export default function App() {
   );
   const [photo, setPhoto] = useState<PhotoSelection | null>(null);
   const [history, setHistory] = useState<SavedInspection[]>([]);
+  const [maintenancePlans, setMaintenancePlans] = useState<MaintenancePlan[]>([]);
+  const [advisorRevision, setAdvisorRevision] = useState(0);
 
   const analysis = useMemo<RiskAnalysis>(() => {
     const evaluated = items.filter((item) => item.status !== 'sin_evaluar');
@@ -1338,6 +2137,8 @@ export default function App() {
     setCategory(nextCategory);
     setItems(checklists[nextCategory].map((item) => ({ ...item, status: 'sin_evaluar' })));
     setPhoto(null);
+    setMaintenancePlans([]);
+    setAdvisorRevision((revision) => revision + 1);
   };
 
   const changeItemStatus = (itemId: string, status: ChecklistItem['status']) => {
@@ -1359,6 +2160,7 @@ export default function App() {
       analysis,
       items: items.map((item) => ({ ...item })),
       photoUri: photo?.uri ?? undefined,
+      maintenancePlans: maintenancePlans.map((plan) => ({ ...plan, steps: [...plan.steps] })),
     };
     setHistory((current) => [inspection, ...current]);
     Alert.alert('Inspección guardada', 'La evaluación quedó disponible en el historial de esta sesión.');
@@ -1367,6 +2169,8 @@ export default function App() {
   const resetInspection = () => {
     setItems(checklists[category].map((item) => ({ ...item, status: 'sin_evaluar' })));
     setPhoto(null);
+    setMaintenancePlans([]);
+    setAdvisorRevision((revision) => revision + 1);
   };
 
   return (
@@ -1423,9 +2227,16 @@ export default function App() {
         <RiskMeter analysis={analysis} />
         <PhotoPickerCard photo={photo} onPhotoChange={setPhoto} />
         <SafetyChecklist items={items} onStatusChange={changeItemStatus} />
+        <MaintenanceAdvisorCard
+          category={category}
+          hasPhoto={photo !== null}
+          key={`${category}-${advisorRevision}`}
+          onAppendActions={(plan) => setMaintenancePlans((current) => [...current, plan])}
+        />
         <TechnicalSummary
           analysis={analysis}
           items={items}
+          maintenancePlans={maintenancePlans}
           onReset={resetInspection}
           onSave={saveInspection}
         />
@@ -1460,6 +2271,9 @@ export default function App() {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
+                    {inspection.maintenancePlans?.length
+                      ? ` · ${inspection.maintenancePlans.length} plan(es)`
+                      : ''}
                   </Text>
                 </View>
                 <View style={[styles.historyScore, { backgroundColor: scoreColor(inspection.analysis.level) }]}>
@@ -1677,99 +2491,6 @@ const styles = StyleSheet.create({
 });
 ````
 
-## File: eslint.config.js
-````javascript
-// https://docs.expo.dev/guides/using-eslint/
-const { defineConfig } = require('eslint/config');
-const expoConfig = require('eslint-config-expo/flat');
-
-module.exports = defineConfig([
-  expoConfig,
-  {
-    ignores: ['dist/*'],
-  },
-]);
-````
-
-## File: index.ts
-````typescript
-import { registerRootComponent } from 'expo';
-
-import App from './App';
-
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
-````
-
-## File: LICENSE
-````
-The MIT License (MIT)
-
-Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
-## File: package.json
-````json
-{
-  "name": "riesgocero",
-  "version": "0.1.0",
-  "main": "index.ts",
-  "dependencies": {
-    "@expo/vector-icons": "^15.0.2",
-    "expo": "~58.1.3",
-    "expo-font": "~58.0.12",
-    "expo-image-picker": "~58.0.10",
-    "react": "19.3.0",
-    "react-native": "0.88.2",
-    "react-native-safe-area-context": "~5.11.1"
-  },
-  "devDependencies": {
-    "@types/react": "~19.3.0",
-    "eslint": "^9.0.0",
-    "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3"
-  },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "lint": "expo lint"
-  },
-  "private": true
-}
-````
-
-## File: tsconfig.json
-````json
-{
-  "extends": "expo/tsconfig.base",
-  "compilerOptions": {
-    "strict": true
-  }
-}
-````
-
 ## File: README.md
 ````markdown
 # RiesgoCero · MVP Pre-v1.0.0
@@ -1796,10 +2517,13 @@ Los incidentes cotidianos en viviendas, centros educativos, talleres y espacios 
 - Diagnóstico automático con niveles **BAJO**, **MODERADO** y **ALTO**.
 - Lista de acciones priorizada: P1 para puntos críticos y P2 para observaciones.
 - Evidencia opcional mediante cámara, galería o imagen Demo incluida en el paquete.
+- Asesor de mantenimiento offline: toma la categoría, descripción y presencia de foto para proponer urgencia, diagnóstico, pasos y prevención; permite anexar el plan al resumen técnico.
 - Historial de evaluaciones guardadas disponible durante la sesión actual.
 - Reinicio de una evaluación sin perder las inspecciones guardadas en el historial de sesión.
 - Interfaz en español y diseñada con `StyleSheet`, `react-native-safe-area-context`, `expo-image-picker` y `@expo/vector-icons`.
 - Sin servicios remotos ni cuenta obligatoria: la evaluación funciona sin conexión.
+
+El asesor reconoce palabras clave de la descripción y usa una guía preventiva por categoría cuando no hay detalles suficientes. La foto se conserva como evidencia visual, pero no se interpreta automáticamente.
 
 ### Cálculo del medidor
 

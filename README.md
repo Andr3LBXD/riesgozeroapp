@@ -22,7 +22,7 @@ Los incidentes cotidianos en viviendas, centros educativos, talleres y espacios 
 - Diagnóstico automático con niveles **BAJO**, **MODERADO** y **ALTO**.
 - Lista de acciones priorizada: P1 para puntos críticos y P2 para observaciones.
 - Evidencia opcional mediante cámara, galería o imagen Demo incluida en el paquete.
-- Asesor de mantenimiento offline: toma la categoría, descripción y presencia de foto para proponer urgencia, diagnóstico, pasos y prevención; permite anexar el plan al resumen técnico.
+- Asesor de mantenimiento offline: normaliza descripciones libres, reconoce grupos de riesgos y combina recomendaciones sin duplicados; genera diagnósticos contextuales para textos no reconocidos y permite anexar los planes al resumen técnico.
 - Historial de evaluaciones guardadas disponible durante la sesión actual.
 - Reinicio de una evaluación sin perder las inspecciones guardadas en el historial de sesión.
 - Interfaz en español y diseñada con `StyleSheet`, `react-native-safe-area-context`, `expo-image-picker` y `@expo/vector-icons`.
