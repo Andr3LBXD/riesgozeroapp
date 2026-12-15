@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "RiesgoCero",
+    "slug": "riesgocero",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RiesgoCero necesita acceso a tus fotos para adjuntar evidencia a una inspección.",
+          "cameraPermission": "RiesgoCero necesita acceso a la cámara para fotografiar el espacio evaluado.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-font"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
